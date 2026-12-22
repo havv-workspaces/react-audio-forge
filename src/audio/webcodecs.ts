@@ -23,9 +23,6 @@ export interface DecoderPlatform {
   EncodedAudioChunk: typeof EncodedAudioChunk;
 }
 
-/** TEMPORARY: says where a decode failed, for the WebKit failure CI cannot explain. */
-const diag = (...parts: unknown[]) => new BroadcastChannel("diag").postMessage(parts.map(String).join(" "));
-
 interface Decoded {
   pcm: Float32Array;
   rate: number;
@@ -76,7 +73,7 @@ export async function externalSource(packets: PacketSource, info: ExternalInfo, 
 
     let queued: Decoded[] = [];
     let failed = false;
-    decoder = new platform.AudioDecoder({ output: (data) => void queued.push(interleave(data)), error: (e) => void (diag("error callback:", e?.name, e?.message), (failed = true)) });
+    decoder = new platform.AudioDecoder({ output: (data) => void queued.push(interleave(data)), error: () => void (failed = true) });
     decoder.configure(config);
     const check = () => {
       if (failed) throw new Error("corrupt");
@@ -93,16 +90,13 @@ export async function externalSource(packets: PacketSource, info: ExternalInfo, 
           continue;
         }
         // it closes before it reports
-        if (decoder!.state === "closed") {
-          diag("closed after packets:", sent);
-          throw new Error("corrupt");
-        }
+        if (decoder!.state === "closed") throw new Error("corrupt");
         const data = packets.nextPacket();
         if (data) {
           // the timestamps only have to grow
           decoder!.decode(new platform.EncodedAudioChunk({ type: "key", timestamp: sent++ * 20_000, data: data as BufferSource }));
         } else {
-          await decoder!.flush().catch((e) => void (diag("flush rejected:", e?.name, e?.message, "after packets:", sent), (failed = true)));
+          await decoder!.flush().catch(() => void (failed = true));
           ended = true;
         }
       }
