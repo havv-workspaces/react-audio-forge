@@ -16,3 +16,12 @@ export function wav(seconds = 1, rate = 44100): Buffer {
   b.writeUInt32LE(data, 40);
   return b;
 }
+
+/** MPEG-1 layer III, 128 kbit/s, 44.1 kHz stereo: `good` silent frames, then `bad` ones the decoder refuses. */
+export function mp3(good: number, bad = 0): Buffer {
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000, 0);
+  const broken = Buffer.from(frame);
+  broken.fill(0xff, 4, 36);
+  return Buffer.concat([...Array<Buffer>(good).fill(frame), ...Array<Buffer>(bad).fill(broken)]);
+}

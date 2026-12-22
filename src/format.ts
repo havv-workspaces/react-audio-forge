@@ -10,6 +10,19 @@ export function duration(seconds: number): string {
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
 
+/** "86 KB", "5.0 MB", "1.5 GB". */
+export function bytes(n: number): string {
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`;
+  if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+/** The source's name with `extension` in place of its own. */
+export function outputName(name: string, extension: string): string {
+  const dot = name.lastIndexOf(".");
+  return `${dot > 0 ? name.slice(0, dot) : name}.${extension}`;
+}
+
 /** One line about a file: "M4A · AAC · 48 kHz · stereo · 3:05". */
 export function describeInfo(t: Translate, i: Info): string {
   const container = i.container.toUpperCase();

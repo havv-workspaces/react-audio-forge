@@ -1,0 +1,89 @@
+import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { mp3, wav } from "./fixtures";
+
+const add = (name: string, buffer: Buffer) => ({ name, mimeType: "application/octet-stream", buffer });
+const row = (page: Page, name: string) => page.getByRole("listitem").filter({ hasText: name });
+
+async function open(page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) {
+  await page.goto("/");
+  await page.getByTestId("file-input").setInputFiles(files);
+}
+
+async function download(page: Page, name: string): Promise<{ filename: string; bytes: Buffer }> {
+  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: `Download ${name}` }).click()]);
+  return { filename: d.suggestedFilename(), bytes: await readFile(await d.path()) };
+}
+
+const convertButton = (page: Page) => page.getByRole("button", { name: /^Convert \d/ });
+
+test("converts two files to FLAC", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page, add("one.wav", wav()), add("two.wav", wav(2, 48000)));
+  await expect(convertButton(page)).toHaveText("Convert 2 files");
+  await convertButton(page).click();
+  for (const name of ["one", "two"]) {
+    await expect(row(page, `${name}.wav`)).toContainText("Done");
+    const file = await download(page, `${name}.flac`);
+    expect(file.filename).toBe(`${name}.flac`);
+    expect(file.bytes.subarray(0, 4).toString()).toBe("fLaC");
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a file that fails part way does so alone", async ({ page }) => {
+  await open(page, add("broken.mp3", mp3(8, 100)), add("fine.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "broken.mp3")).toContainText("damaged");
+  await expect(row(page, "fine.wav")).toContainText("Done");
+});
+
+test("says when parts of a file were skipped", async ({ page }) => {
+  await open(page, add("scratched.mp3", mp3(20, 3)));
+  await convertButton(page).click();
+  await expect(row(page, "scratched.mp3")).toContainText("could not be read");
+});
+
+test("trims to the times given", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await page.getByLabel("Start at").fill("0.25");
+  await page.getByLabel("End at").fill("0:00.75");
+  await convertButton(page).click();
+  const file = await download(page, "tone.wav");
+  expect(file.bytes.length).toBe(44 + 22050 * 4);
+});
+
+test("does not convert with a time it cannot read", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await page.getByLabel("Start at").fill("soon");
+  await expect(convertButton(page)).toBeDisabled();
+  await expect(page.getByLabel("Start at")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("a fade-out longer than the file still produces it", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await page.getByLabel("Fade out").fill("10");
+  await page.getByRole("checkbox", { name: "Normalise loudness" }).check();
+  await convertButton(page).click();
+  await expect(row(page, "tone.wav")).toContainText("Done");
+});
+
+test("the whole flow works from the keyboard", async ({ page }) => {
+  await page.goto("/");
+  const tabTo = async (name: string | RegExp) => {
+    const target = page.getByRole("button", { name });
+    for (let i = 0; i < 40 && !(await target.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+    await expect(target).toBeFocused();
+  };
+  await tabTo(/Drop audio/);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+  await chooser.setFiles([add("tone.wav", wav())]);
+  await tabTo(/^Convert \d/);
+  await page.keyboard.press("Enter");
+  await expect(row(page, "tone.wav")).toContainText("Done");
+  await tabTo("Download tone.flac");
+  const [d] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  expect(d.suggestedFilename()).toBe("tone.flac");
+});

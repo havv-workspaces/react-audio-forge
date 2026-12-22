@@ -1,0 +1,53 @@
+import { Button } from "@workspaces/shared";
+import { useState } from "react";
+import type { ConvertOptions } from "../audio/types";
+import { DropZone } from "../components/DropZone";
+import type { Translate } from "../i18n";
+import { DEFAULT_FORM, toOptions, type Form } from "../options";
+import type { Row } from "../state";
+import { JobRow } from "./JobRow";
+import { Options } from "./Options";
+
+interface Props {
+  t: Translate;
+  rows: readonly Row[];
+  onFiles: (files: File[]) => void;
+  onConvert: (rows: readonly Row[], options: ConvertOptions) => void;
+  onRemove: (id: string) => void;
+  onCancel: (id: string) => void;
+}
+
+/** Drop zone and options on the left, the files on the right. */
+export function ConvertPanel({ t, rows, onFiles, onConvert, onRemove, onCancel }: Props) {
+  const [form, setForm] = useState<Form>(DEFAULT_FORM);
+  const parsed = toOptions(form);
+  const ready = rows.filter((r) => r.status === "ready");
+  const waiting = ready.filter((r) => r.job?.state !== "converting");
+  const count = waiting.length || ready.length;
+  return (
+    <div className="bench">
+      <div className="bench__side">
+        <DropZone t={t} onFiles={onFiles} />
+        <p className="note">{t("rights")}</p>
+        <Options t={t} form={form} invalid={parsed.ok ? [] : parsed.invalid} onChange={(change) => setForm((f) => ({ ...f, ...change }))} />
+        {/* kept while converting, so keyboard focus is not lost */}
+        {ready.length > 0 && (
+          <Button variant="primary" className="bench__go" disabled={!parsed.ok || !waiting.length} onClick={() => parsed.ok && onConvert(waiting, parsed.options)}>
+            {count === 1 ? t("convert.one") : t("convert.many", { n: count })}
+          </Button>
+        )}
+      </div>
+      <section className="bench__results" aria-label={t("results.label")}>
+        {rows.length ? (
+          <ul className="files">
+            {rows.map((row) => (
+              <JobRow key={row.id} t={t} row={row} onRemove={onRemove} onCancel={onCancel} />
+            ))}
+          </ul>
+        ) : (
+          <p className="note">{t("results.empty")}</p>
+        )}
+      </section>
+    </div>
+  );
+}

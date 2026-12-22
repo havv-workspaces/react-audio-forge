@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Info } from "./audio/types";
-import { describeInfo, duration } from "./format";
+import { bytes, describeInfo, duration, outputName } from "./format";
 import { makeT } from "./i18n";
 
 const info: Info = { container: "wav", codec: "pcm", sampleRate: 44100, channels: 2, durationSec: 1, external: false };
@@ -20,5 +20,14 @@ describe("describeInfo", () => {
   it("writes hours when there are some", () => {
     expect(duration(3723.6)).toBe("1:02:04");
     expect(duration(59.4)).toBe("0:59");
+  });
+});
+
+describe("bytes and names", () => {
+  it("writes sizes in KB, MB and GB", () => {
+    expect([bytes(900), bytes(88_244), bytes(5_242_880), bytes(1.5 * 1024 ** 3)]).toEqual(["1 KB", "86 KB", "5.0 MB", "1.5 GB"]);
+  });
+  it("swaps the extension", () => {
+    expect([outputName("a.wav", "flac"), outputName("my.song.final.mp4", "wav"), outputName("noext", "flac"), outputName(".hidden", "wav")]).toEqual(["a.flac", "my.song.final.wav", "noext.flac", ".hidden.wav"]);
   });
 });

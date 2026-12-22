@@ -2,11 +2,11 @@ import { Segmented, useTheme, useToast } from "@workspaces/shared";
 import { registerServiceWorker } from "@workspaces/shared/sw";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { AudioPool } from "./audio/pool";
-import { DropZone } from "./components/DropZone";
-import { FileList } from "./components/FileList";
+import type { ConvertOptions } from "./audio/types";
 import { Header } from "./components/Header";
+import { ConvertPanel } from "./convert/ConvertPanel";
 import { detectLang, makeT, saveLang, type Lang } from "./i18n";
-import { MAX_FILE_BYTES, rowsReducer } from "./state";
+import { MAX_FILE_BYTES, rowsReducer, type Row } from "./state";
 
 type Tab = "convert" | "stems";
 
@@ -45,6 +45,20 @@ export default function App() {
     }
   };
 
+  const onConvert = (chosen: readonly Row[], options: ConvertOptions) => {
+    for (const { id, file } of chosen) {
+      dispatch({ type: "converting", id });
+      void (pool ??= new AudioPool())
+        .convert(id, file, options, (fraction) => dispatch({ type: "progress", id, fraction }))
+        .then((result) => dispatch({ type: "converted", id, result }));
+    }
+  };
+  const onCancel = (id: string) => pool?.cancel(id);
+  const onRemove = (id: string) => {
+    onCancel(id);
+    dispatch({ type: "remove", id });
+  };
+
   return (
     <div className="app">
       <Header t={t} lang={lang} theme={theme} onLang={onLang} onTheme={setTheme} />
@@ -61,9 +75,7 @@ export default function App() {
           />
         </div>
         <div hidden={tab !== "convert"}>
-          <DropZone t={t} onFiles={onFiles} />
-          <p className="note">{t("rights")}</p>
-          <FileList t={t} rows={rows} onRemove={(id) => dispatch({ type: "remove", id })} />
+          <ConvertPanel t={t} rows={rows} onFiles={onFiles} onConvert={onConvert} onRemove={onRemove} onCancel={onCancel} />
         </div>
         {tab === "stems" && <p className="note">{t("stems.soon")}</p>}
       </main>
