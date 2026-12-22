@@ -29,10 +29,23 @@ interface Decoded {
   channels: number;
 }
 
+/**
+ * WebKit on Linux refuses every Opus packet without a description. This one asks for no pre-skip and
+ * no gain: browsers differ in whether they apply the file's own, so we do both ourselves.
+ */
+function opusDescription(channels: number): { description?: Uint8Array<ArrayBuffer> } {
+  // more channels need a mapping table; those are refused elsewhere
+  if (channels > 2) return {};
+  const head = new Uint8Array(19);
+  head.set(new TextEncoder().encode("OpusHead"));
+  head.set([1, channels], 8);
+  new DataView(head.buffer).setUint32(12, 48_000, true);
+  return { description: head };
+}
+
 function configFor(info: ExternalInfo): AudioDecoderConfig {
   const numberOfChannels = info.channels || 2;
-  // no description for Opus: whether the decoder then drops the pre-skip itself is not left to chance
-  if (info.codec === "opus") return { codec: "opus", sampleRate: 48_000, numberOfChannels };
+  if (info.codec === "opus") return { codec: "opus", sampleRate: 48_000, numberOfChannels, ...opusDescription(numberOfChannels) };
   const description = Uint8Array.from(info.codecPrivate ?? []);
   return { codec: `mp4a.40.${(description[0] ?? 0) >> 3}`, sampleRate: info.sampleRate, numberOfChannels, description };
 }
