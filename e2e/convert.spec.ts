@@ -202,8 +202,12 @@ async function record(page: Page, mimeType: string): Promise<Buffer> {
     recorder.ondataavailable = (e) => parts.push(e.data);
     const stopped = new Promise((r) => (recorder.onstop = r));
     tone.start();
+    const started = new Promise((r) => (recorder.onstart = r));
     recorder.start();
-    await new Promise((r) => setTimeout(r, 1000));
+    await started;
+    // a second of the audio clock, not of the wall: a busy machine renders late
+    const from = audio.currentTime;
+    while (audio.currentTime - from < 1) await new Promise((r) => setTimeout(r, 50));
     recorder.stop();
     await stopped;
     await audio.close();
