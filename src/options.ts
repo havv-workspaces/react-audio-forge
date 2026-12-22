@@ -1,4 +1,5 @@
 // The form's fields as typed, and what they mean to the pipeline.
+import { MP3_RATES } from "./audio/mp3.ts";
 import type { ConvertOptions } from "./audio/types";
 
 export const DEFAULT_OPTIONS: ConvertOptions = { format: "flac", bits: 16, bitrate: 128, sampleRate: null, channels: null, trimStart: 0, trimEnd: null, fadeIn: 0, fadeOut: 0, loudness: null };
@@ -8,7 +9,9 @@ export const SAMPLE_RATES = [8000, 16000, 22050, 44100, 48000, 96000] as const;
 export interface Form {
   format: ConvertOptions["format"];
   bits: ConvertOptions["bits"];
+  /** For Opus. */
   bitrate: number;
+  mp3Bitrate: number;
   sampleRate: number | null;
   channels: ConvertOptions["channels"];
   trimStart: string;
@@ -19,7 +22,7 @@ export interface Form {
   target: number;
 }
 
-export const DEFAULT_FORM: Form = { format: "flac", bits: 16, bitrate: 128, sampleRate: null, channels: null, trimStart: "", trimEnd: "", fadeIn: "", fadeOut: "", normalise: false, target: DEFAULT_TARGET_LUFS };
+export const DEFAULT_FORM: Form = { format: "flac", bits: 16, bitrate: 128, mp3Bitrate: 192, sampleRate: null, channels: null, trimStart: "", trimEnd: "", fadeIn: "", fadeOut: "", normalise: false, target: DEFAULT_TARGET_LUFS };
 
 export type TimeField = "trimStart" | "trimEnd" | "fadeIn" | "fadeOut";
 
@@ -58,9 +61,9 @@ export function toOptions(form: Form): Parsed {
   if (invalid.length) return { ok: false, invalid };
   const { format, channels } = form;
   // what a format does not use stays fixed, so that changing it does not make finished files stale
-  const opus = format === "opus";
-  const bits = opus ? DEFAULT_OPTIONS.bits : format === "flac" && form.bits === 32 ? 24 : form.bits;
-  const bitrate = opus ? form.bitrate : DEFAULT_OPTIONS.bitrate;
-  const sampleRate = opus ? null : form.sampleRate;
+  const lossy = format === "opus" || format === "mp3";
+  const bits = lossy ? DEFAULT_OPTIONS.bits : format === "flac" && form.bits === 32 ? 24 : form.bits;
+  const bitrate = format === "opus" ? form.bitrate : format === "mp3" ? form.mp3Bitrate : DEFAULT_OPTIONS.bitrate;
+  const sampleRate = format === "opus" || (format === "mp3" && !(MP3_RATES as readonly number[]).includes(form.sampleRate ?? 0)) ? null : form.sampleRate;
   return { ok: true, options: { format, bits, bitrate, sampleRate, channels, trimStart, trimEnd, fadeIn, fadeOut, loudness: form.normalise ? form.target : null } };
 }

@@ -1,5 +1,6 @@
 import { Card, Segmented, Slider } from "@workspaces/shared";
 import { useId } from "react";
+import { MP3_RATES } from "../audio/mp3";
 import type { Translate } from "../i18n";
 import { SAMPLE_RATES, type Form, type TimeField } from "../options";
 
@@ -13,12 +14,17 @@ interface Props {
 }
 
 const TIMES = ["trimStart", "trimEnd", "fadeIn", "fadeOut"] as const;
-const BITRATES = [64, 96, 128, 160, 192, 256] as const;
+const OPUS_BITRATES = [64, 96, 128, 160, 192, 256] as const;
+const MP3_BITRATES = [96, 128, 160, 192, 256, 320] as const;
 
 export function Options({ t, form, opus, invalid, onChange }: Props) {
   const id = useId();
   const depths = form.format === "wav" ? ([16, 24, 32] as const) : ([16, 24] as const);
   const depth = form.format === "flac" && form.bits === 32 ? 24 : form.bits;
+  const mp3 = form.format === "mp3";
+  const rates = mp3 ? SAMPLE_RATES.filter((rate) => (MP3_RATES as readonly number[]).includes(rate)) : SAMPLE_RATES;
+  // Opus has one rate; a chosen rate MP3 cannot carry reads as the source's, which is what happens
+  const rate = form.format === "opus" ? 48_000 : mp3 && !(rates as readonly number[]).includes(form.sampleRate ?? 0) ? "" : (form.sampleRate ?? "");
   return (
     <Card className="options">
       <h2 className="options__title">{t("options.title")}</h2>
@@ -31,16 +37,17 @@ export function Options({ t, form, opus, invalid, onChange }: Props) {
           items={[
             { value: "flac", label: "FLAC", lang: "en" },
             { value: "wav", label: "WAV", lang: "en" },
+            { value: "mp3", label: "MP3", lang: "en" },
             ...(opus ? [{ value: "opus" as const, label: "Opus", lang: "en" }] : []),
           ]}
         />
         {opus === false && <p className="hint">{t("options.noOpus")}</p>}
       </div>
-      {form.format === "opus" ? (
+      {form.format === "opus" || mp3 ? (
         <label className="field">
           <span>{t("options.bitrate")}</span>
-          <select value={form.bitrate} onChange={(e) => onChange({ bitrate: Number(e.target.value) })}>
-            {BITRATES.map((kbps) => (
+          <select value={mp3 ? form.mp3Bitrate : form.bitrate} onChange={(e) => onChange({ [mp3 ? "mp3Bitrate" : "bitrate"]: Number(e.target.value) })}>
+            {(mp3 ? MP3_BITRATES : OPUS_BITRATES).map((kbps) => (
               <option key={kbps} value={kbps}>{`${kbps} kbps`}</option>
             ))}
           </select>
@@ -59,9 +66,9 @@ export function Options({ t, form, opus, invalid, onChange }: Props) {
       <label className="field">
         <span>{t("options.rate")}</span>
         <select
-          disabled={form.format === "opus"} value={form.format === "opus" ? 48000 : (form.sampleRate ?? "")} onChange={(e) => onChange({ sampleRate: e.target.value ? Number(e.target.value) : null })}>
+          disabled={form.format === "opus"} value={rate} onChange={(e) => onChange({ sampleRate: e.target.value ? Number(e.target.value) : null })}>
           <option value="">{t("options.keep")}</option>
-          {SAMPLE_RATES.map((rate) => (
+          {rates.map((rate) => (
             <option key={rate} value={rate}>{`${rate / 1000} kHz`}</option>
           ))}
         </select>

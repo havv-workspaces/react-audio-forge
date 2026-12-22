@@ -14,13 +14,13 @@ export interface Info {
   codecPrivate?: number[] | null;
 }
 
-export type Format = "wav" | "flac" | "opus";
+export type Format = "wav" | "flac" | "opus" | "mp3";
 
 export interface ConvertOptions {
   format: Format;
   /** WAV and FLAC only. 32 is float, WAV only. */
   bits: 16 | 24 | 32;
-  /** Opus only, in kbit/s. */
+  /** Opus and MP3, in kbit/s. */
   bitrate: number;
   /** null keeps the source's. */
   sampleRate: number | null;

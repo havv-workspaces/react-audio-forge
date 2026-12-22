@@ -4,9 +4,11 @@
 
 The web app of audio-forge: an audio tool that runs in the browser; files never leave the device.
 
-Status: early. The shell is in place; conversion and stem splitting are not written yet.
+Status: early. Converts to WAV, FLAC, Opus and MP3; stem splitting is not written yet.
 
-Needs Node 22.18 or newer, pnpm 12, the private shared library at `../../shared`, and the Rust repo at `../../../rust/apps/audio-forge` with its wasm package built.
+MP3 is written by LAME (GNU LGPL), a separate wasm file fetched only for MP3; see `public/licenses/lame.txt`.
+
+Needs Node 22.18 or newer, pnpm 12, the private shared library at `../../shared`, and the Rust repo at `../../../rust/apps/audio-forge` with both wasm builds: the wasm-pack package and `wasm-mp3` (needs wasi-sdk; see its README).
 
 ```sh
 pnpm install --ignore-workspace

@@ -4,4 +4,5 @@ import type { PrecacheRules } from "@workspaces/shared/vite";
 
 export const SW_CACHE_PREFIX = "audio-";
 export const AUDIO_RULES: SwRules = { assetPrefixes: ["/assets/"], ignorePaths: [] };
-export const AUDIO_PRECACHE: PrecacheRules = {};
+// LAME is fetched only when an MP3 is asked for, and kept from then on
+export const AUDIO_PRECACHE: PrecacheRules = { optional: /^assets\/lame[^/]*\.wasm$/ };

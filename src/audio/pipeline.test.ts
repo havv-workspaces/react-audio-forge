@@ -96,7 +96,7 @@ describe("convert", () => {
     const { deps, log } = fakes();
     const sync = deps.encoder;
     deps.encoder = (...args) => {
-      const stage = sync(...args);
+      const stage = sync(...args) as EncoderStage;
       return { ...stage, push: async (pcm) => stage.push(pcm), finish: async () => stage.finish() };
     };
     const result = await convert(new File(["x"], "a.wav"), { ...OPTIONS, format: "opus", bitrate: 96, sampleRate: 22_050 }, deps, () => {});
@@ -105,6 +105,18 @@ describe("convert", () => {
     expect(log.processors[0]).toMatchObject({ sampleRate: 48_000 });
     expect(log.encoders).toEqual([["opus", 44_100, 1, 16, 96]]);
     expect(log.live).toBe(0);
+  });
+
+  it("asks for a rate MP3 can carry, and takes an encoder that answers later", async () => {
+    for (const [sampleRate, wanted] of [[null, 48_000], [96_000, 48_000], [22_050, 22_050]] as const) {
+      const { deps, log } = fakes();
+      const sync = deps.encoder;
+      deps.encoder = async (...args) => sync(...args) as EncoderStage;
+      const result = await convert(new File(["x"], "a.wav"), { ...OPTIONS, format: "mp3", bitrate: 192, sampleRate }, deps, () => {});
+      expect(result).toMatchObject({ ok: true, extension: "mp3" });
+      expect(log.processors[0]).toMatchObject({ sampleRate: wanted });
+      expect(log.live).toBe(0);
+    }
   });
 
   it("writes the header over the bytes it replaces", async () => {

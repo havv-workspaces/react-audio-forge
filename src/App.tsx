@@ -79,7 +79,9 @@ export default function App() {
         </div>
         {tab === "stems" && <p className="note">{t("stems.soon")}</p>}
       </main>
-      <footer className="note">{t("privacy")}</footer>
+      <footer className="note">
+        {t("privacy")} · <a href="/licenses/lame.txt">{t("licences")}</a>
+      </footer>
     </div>
   );
 }

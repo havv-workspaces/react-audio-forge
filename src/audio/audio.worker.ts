@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // One job at a time. The file is read in the pieces the wasm asks for; it is never loaded whole.
 import init, { Encoder, Meter, OggOpus, probe, Processor, Source } from "../../vendor/wasm/audio_forge_wasm.js";
+import { mp3Encoder } from "./mp3";
 import { opusEncoder } from "./opus";
 import { convert, type PipelineDeps } from "./pipeline";
 import { position } from "./reads";
@@ -9,6 +10,21 @@ import { externalSource } from "./webcodecs";
 
 const ready = init();
 const post = (r: Response) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(r);
+
+/** LAME, fetched the first time an MP3 is asked for. */
+let lame: Promise<WebAssembly.Module> | undefined;
+function lameModule(): Promise<WebAssembly.Module> {
+  return (lame ??= fetch(new URL("../../vendor/wasm-mp3/lame.wasm", import.meta.url))
+    .then(async (response) => {
+      if (!response.ok) throw new Error("encode_failed");
+      return WebAssembly.compile(await response.arrayBuffer());
+    })
+    .catch(() => {
+      // the next attempt asks again: the network may be back
+      lame = undefined;
+      throw new Error("encode_failed");
+    }));
+}
 
 /** `read(offset, len)` over a File, noting where the decoder is. */
 function reads(file: File) {
@@ -51,6 +67,7 @@ const deps: PipelineDeps = {
         AudioData: self.AudioData,
         muxer: (ch, preSkip) => new OggOpus(ch, preSkip, 48_000),
       });
+    if (format === "mp3") return lameModule().then((module) => mp3Encoder(module, rate, channels, bitrate));
     const encoder = Encoder[format](rate, channels, bits);
     return {
       push: (pcm) => encoder.push(pcm),

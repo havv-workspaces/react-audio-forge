@@ -1,0 +1,10 @@
+MP3 output is written by LAME 3.100, Copyright the LAME developers (https://lame.sourceforge.io),
+under the GNU Library General Public License, version 2: see lame-COPYING.txt in this folder.
+
+LAME is built into its own file, assets/lame-<hash>.wasm, which this app loads only to write MP3.
+You may rebuild or replace it.
+
+Source:    https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+sha256:    ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+Build:     wasm-mp3/build.mjs, config.h and wrap.c in the rust-audio-forge repository
+           (https://github.com/havv-workspaces/rust-audio-forge), with wasi-sdk 35.0 and wasm-opt.

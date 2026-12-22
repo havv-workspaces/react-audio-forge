@@ -287,3 +287,56 @@ test("pressing Enter twice on Cancel does not remove the earlier result", async 
   await expect(row(page, "tone.wav")).toContainText("Done");
   expect((await download(page, "tone.flac")).bytes.toString()).toBe("first");
 });
+
+/** How many frames the browser's own decoder finds, at `rate`. It honours the LAME tag. */
+const decodedFrames = (page: Page, bytes: Buffer, rate: number) =>
+  page.evaluate(async ([data, hz]) => (await new OfflineAudioContext(2, 1, hz).decodeAudioData(new Uint8Array(data).buffer)).length, [[...bytes], rate] as const);
+
+const chooseMp3 = (page: Page) => page.getByRole("button", { name: "MP3", exact: true }).click();
+
+test("writes MP3 of the same length, which the app reads back", async ({ page }) => {
+  const fetched: string[] = [];
+  page.on("request", (r) => /\/assets\/lame[^/]*\.wasm/.test(r.url()) && fetched.push(r.url()));
+  await open(page, add("tone.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "tone.wav")).toContainText("Done");
+  // FLAC does not need LAME
+  expect(fetched).toEqual([]);
+  await chooseMp3(page);
+  await convertButton(page).click();
+  const file = await download(page, "tone.mp3");
+  expect(fetched.length).toBeGreaterThan(0);
+  expect(Math.abs((await decodedFrames(page, file.bytes, 44_100)) - 44_100)).toBeLessThanOrEqual(1152);
+  await page.getByTestId("file-input").setInputFiles(add("back.mp3", file.bytes));
+  await expect(row(page, "back.mp3")).toContainText("MP3 · 44.1 kHz · stereo");
+});
+
+test("resamples what MP3 cannot carry", async ({ page }) => {
+  await open(page, add("high.wav", wav(1, 96_000)));
+  await chooseMp3(page);
+  await convertButton(page).click();
+  const file = await download(page, "high.mp3");
+  await page.getByTestId("file-input").setInputFiles(add("back.mp3", file.bytes));
+  await expect(row(page, "back.mp3")).toContainText("48 kHz");
+});
+
+test.describe("without the service worker", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("an encoder that cannot be fetched fails only the MP3", async ({ page }) => {
+    await page.route(/\/assets\/lame[^/]*\.wasm/, (route) => route.abort());
+    await open(page, add("tone.wav", wav()));
+    await chooseMp3(page);
+    await convertButton(page).click();
+    await expect(row(page, "tone.wav")).toContainText("The output could not be written");
+    await page.getByRole("button", { name: "WAV", exact: true }).click();
+    await convertButton(page).click();
+    await expect(row(page, "tone.wav")).toContainText("Done");
+  });
+});
+
+test("names LAME's licence", async ({ page }) => {
+  await page.goto("/");
+  const href = await page.getByRole("link", { name: /LAME/ }).getAttribute("href");
+  expect(await (await page.request.get(href!)).text()).toContain("lame-COPYING.txt");
+});
