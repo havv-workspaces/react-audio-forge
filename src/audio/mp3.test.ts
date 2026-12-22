@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mp3Encoder, mp3Rate } from "./mp3";
 
-// the real LAME build, as `pnpm wasm:copy` put it
+// the real LAME build, as `pnpm forge:fetch` put it
 const lame = new WebAssembly.Module(readFileSync(new URL("../../vendor/wasm-mp3/lame.wasm", import.meta.url)));
 
 const tone = (frames: number, channels: number) => Float32Array.from({ length: frames * channels }, (_, i) => 0.5 * Math.sin(Math.floor(i / channels) / 10));

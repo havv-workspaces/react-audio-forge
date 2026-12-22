@@ -10,6 +10,8 @@ MP3 is written by LAME (GNU LGPL), a separate wasm file fetched only for MP3; se
 
 Needs Node 22.18 or newer, pnpm 12, the private shared library at `../../shared`, and the Rust repo at `../../../rust/apps/audio-forge` with both wasm builds: the wasm-pack package and `wasm-mp3` (needs wasi-sdk; see its README).
 
+The Rust artifacts are placed in `vendor/` by `pnpm forge:fetch`. `forge.version` says from where: `local` copies the builds of the Rust repo (the Worker too, when built with `worker-build --release crates/worker`); a release tag such as `v0.1.0` downloads that Release, after `pnpm forge:fetch --pin` wrote its hashes to `forge.sha256`. A released version is fetched by running `pnpm forge:fetch` yourself.
+
 ```sh
 pnpm install --ignore-workspace
 pnpm dev      # http://localhost:5190
