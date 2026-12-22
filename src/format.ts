@@ -1,0 +1,26 @@
+import type { Info } from "./audio/types";
+import type { Translate } from "./i18n";
+
+/** "1:05" or "1:02:04". */
+export function duration(seconds: number): string {
+  const s = Math.round(seconds);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+/** One line about a file: "M4A · AAC · 48 kHz · stereo · 3:05". */
+export function describeInfo(t: Translate, i: Info): string {
+  const container = i.container.toUpperCase();
+  const channels = i.channels === 1 ? t("channels.mono") : i.channels === 2 ? t("channels.stereo") : i.channels ? t("channels.many", { n: i.channels }) : null;
+  return [
+    container,
+    i.codec !== i.container && i.codec !== "pcm" && i.codec !== "unknown" ? i.codec.toUpperCase() : null,
+    i.sampleRate ? `${i.sampleRate / 1000} kHz` : null,
+    channels,
+    i.durationSec === null ? null : duration(i.durationSec),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

@@ -1,18 +1,23 @@
 import { Segmented, useTheme, useToast } from "@workspaces/shared";
 import { registerServiceWorker } from "@workspaces/shared/sw";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { AudioPool } from "./audio/pool";
 import { DropZone } from "./components/DropZone";
-import { FileList, type ListedFile } from "./components/FileList";
+import { FileList } from "./components/FileList";
 import { Header } from "./components/Header";
 import { detectLang, makeT, saveLang, type Lang } from "./i18n";
+import { MAX_FILE_BYTES, rowsReducer } from "./state";
 
 type Tab = "convert" | "stems";
+
+// one pool for the page's life (module level: StrictMode's double effects must not close it)
+let pool: AudioPool | undefined;
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(detectLang);
   const [theme, setTheme] = useTheme();
   const [tab, setTab] = useState<Tab>("convert");
-  const [rows, setRows] = useState<ListedFile[]>([]);
+  const [rows, dispatch] = useReducer(rowsReducer, []);
   const toast = useToast();
   const nextId = useRef(0);
   const t = useMemo(() => makeT(lang), [lang]);
@@ -32,7 +37,12 @@ export default function App() {
   const onFiles = (files: File[]) => {
     setTab("convert");
     // not crypto.randomUUID: it is missing over plain HTTP (testing from a phone on the LAN)
-    setRows((r) => [...r, ...files.map((file) => ({ id: `f${++nextId.current}`, file }))]);
+    const added = files.map((file) => ({ id: `f${++nextId.current}`, file }));
+    dispatch({ type: "add", rows: added });
+    // the reducer refuses oversize files; do not read those either
+    for (const { id, file } of added.filter((a) => a.file.size <= MAX_FILE_BYTES)) {
+      void (pool ??= new AudioPool()).probe(file).then((r) => dispatch(r.ok ? { type: "probed", id, info: r.info } : { type: "failed", id, code: r.code }));
+    }
   };
 
   return (
@@ -53,7 +63,7 @@ export default function App() {
         <div hidden={tab !== "convert"}>
           <DropZone t={t} onFiles={onFiles} />
           <p className="note">{t("rights")}</p>
-          <FileList t={t} rows={rows} onRemove={(id) => setRows((r) => r.filter((x) => x.id !== id))} />
+          <FileList t={t} rows={rows} onRemove={(id) => dispatch({ type: "remove", id })} />
         </div>
         {tab === "stems" && <p className="note">{t("stems.soon")}</p>}
       </main>

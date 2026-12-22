@@ -87,6 +87,21 @@
   padding: 8px 8px 8px 16px;
 }
 
+.file__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file__detail {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.file__detail--error {
+  color: var(--danger);
+}
+
 .file__name {
   min-width: 0;
   overflow-wrap: anywhere;
