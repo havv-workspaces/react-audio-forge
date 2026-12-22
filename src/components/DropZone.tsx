@@ -69,7 +69,7 @@ export function DropZone({ t, onFiles }: Props) {
           if (files.length) onFiles(files);
         }}
       />
-      <button type="button" className="drop__btn" aria-label={t("drop.label")} onClick={() => input.current?.click()}>
+      <button type="button" className="drop__btn" onClick={() => input.current?.click()}>
         <FileAudio size={28} aria-hidden="true" />
         <span className="drop__title">{dragging ? t("drop.active") : t("drop.title")}</span>
         <span className="drop__hint">{t("drop.hint")}</span>

@@ -11,7 +11,7 @@ export default defineConfig({
     serviceWorkerPlugin({ name: "audio-forge-sw", entry: "src/sw/sw.ts", hashFiles: ["src/sw/sw.ts", "src/sw/config.ts"], cachePrefix: SW_CACHE_PREFIX, precache: AUDIO_PRECACHE, build }),
   ],
   // The shared library is linked from vendor/: force one copy of React.
-  resolve: { dedupe: ["react", "react-dom"] },
+  resolve: { dedupe: ["react", "react-dom", "lucide-react"] },
   server: { port: 5190, strictPort: true },
   preview: { port: 4190, strictPort: true },
   // CSP has no data: for fonts/workers: never inline assets (fonts, wasm).

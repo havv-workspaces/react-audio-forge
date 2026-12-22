@@ -14,6 +14,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("convert");
   const [rows, setRows] = useState<ListedFile[]>([]);
   const toast = useToast();
+  const nextId = useRef(0);
   const t = useMemo(() => makeT(lang), [lang]);
   const tRef = useRef(t);
   tRef.current = t;
@@ -27,7 +28,12 @@ export default function App() {
     saveLang(next);
     setLang(next);
   };
-  const onFiles = (files: File[]) => setRows((r) => [...r, ...files.map((file) => ({ id: crypto.randomUUID(), file }))]);
+  // the drop zone listens to the whole page, so it stays mounted: a drop on the other tab must not open the file
+  const onFiles = (files: File[]) => {
+    setTab("convert");
+    // not crypto.randomUUID: it is missing over plain HTTP (testing from a phone on the LAN)
+    setRows((r) => [...r, ...files.map((file) => ({ id: `f${++nextId.current}`, file }))]);
+  };
 
   return (
     <div className="app">
@@ -44,15 +50,12 @@ export default function App() {
             ]}
           />
         </div>
-        {tab === "convert" ? (
-          <>
-            <DropZone t={t} onFiles={onFiles} />
-            <p className="note">{t("rights")}</p>
-            <FileList t={t} rows={rows} onRemove={(id) => setRows((r) => r.filter((x) => x.id !== id))} />
-          </>
-        ) : (
-          <p className="note">{t("stems.soon")}</p>
-        )}
+        <div hidden={tab !== "convert"}>
+          <DropZone t={t} onFiles={onFiles} />
+          <p className="note">{t("rights")}</p>
+          <FileList t={t} rows={rows} onRemove={(id) => setRows((r) => r.filter((x) => x.id !== id))} />
+        </div>
+        {tab === "stems" && <p className="note">{t("stems.soon")}</p>}
       </main>
       <footer className="note">{t("privacy")}</footer>
     </div>

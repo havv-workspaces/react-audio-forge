@@ -22,7 +22,6 @@ const en = {
   "drop.title": "Drop audio or video files here, or click to choose",
   "drop.hint": "Up to 1 GB each.",
   "drop.active": "Release to add the files",
-  "drop.label": "Add files",
   "row.remove": "Remove {name}",
   "pwa.updated": "A new version is ready. Reload the page to use it.",
 };
@@ -47,7 +46,6 @@ const vi: Record<Key, string> = {
   "drop.title": "Thả tệp âm thanh hoặc video vào đây, hoặc bấm để chọn",
   "drop.hint": "Tối đa 1 GB mỗi tệp.",
   "drop.active": "Thả ra để thêm tệp",
-  "drop.label": "Thêm tệp",
   "row.remove": "Gỡ {name}",
   "pwa.updated": "Đã có bản mới. Tải lại trang để dùng.",
 };

@@ -55,3 +55,17 @@ test("opens again while offline", async ({ page, context }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Convert audio" })).toBeVisible();
 });
+
+test("a file dropped on the stems tab stays in the app", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Split stems" }).click();
+  // a cancelled drop event is what keeps the browser from opening the file
+  const cancelled = await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(44)], "late.wav", { type: "audio/wav" }));
+    return !window.dispatchEvent(new DragEvent("drop", { dataTransfer: data, cancelable: true }));
+  });
+  expect(cancelled).toBe(true);
+  await expect(page.getByRole("button", { name: "Convert audio" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("listitem")).toContainText("late.wav");
+});
