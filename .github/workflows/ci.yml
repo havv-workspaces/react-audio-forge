@@ -69,3 +69,12 @@ jobs:
       - name: Worker log (on failure)
         if: failure()
         run: cat wrangler.log || true
+      # The page snapshot of a failed test (error-context.md) says what the app was showing; fixtures are synthetic.
+      - name: Upload e2e failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures
+          path: test-results/playwright/
+          if-no-files-found: ignore
+          retention-days: 7
