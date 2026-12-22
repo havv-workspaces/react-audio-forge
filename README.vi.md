@@ -15,10 +15,12 @@ Cần Node 22.18 trở lên, pnpm 12, thư viện dùng chung riêng tư ở `..
 Sản phẩm Rust được `pnpm forge:fetch` đặt vào `vendor/`. `forge.version` cho biết lấy từ đâu: `local` chép bản build của repo Rust (cả Worker, nếu đã build bằng `worker-build --release crates/worker`); tag phát hành như `v0.1.0` thì tải Release đó, sau khi `pnpm forge:fetch --pin` đã ghi mã băm vào `forge.sha256`. Với bản phát hành, bạn tự chạy `pnpm forge:fetch`.
 
 ```sh
-pnpm install --ignore-workspace
+pnpm install --ignore-workspace --allow-build "esbuild,workerd,!protobufjs"
 pnpm dev      # http://localhost:5190
 pnpm test
 pnpm e2e      # Microsoft Edge
 ```
+
+Kiểm thử với Worker và header thật, và cách deploy: [docs/deploy.md](docs/deploy.md) (tiếng Anh).
 
 MIT, Copyright Vu Van Ha.

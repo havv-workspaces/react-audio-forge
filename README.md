@@ -15,10 +15,12 @@ Needs Node 22.18 or newer, pnpm 12, the private shared library at `../../shared`
 The Rust artifacts are placed in `vendor/` by `pnpm forge:fetch`. `forge.version` says from where: `local` copies the builds of the Rust repo (the Worker too, when built with `worker-build --release crates/worker`); a release tag such as `v0.1.0` downloads that Release, after `pnpm forge:fetch --pin` wrote its hashes to `forge.sha256`. A released version is fetched by running `pnpm forge:fetch` yourself.
 
 ```sh
-pnpm install --ignore-workspace
+pnpm install --ignore-workspace --allow-build "esbuild,workerd,!protobufjs"
 pnpm dev      # http://localhost:5190
 pnpm test
 pnpm e2e      # Microsoft Edge
 ```
+
+Testing against the real Worker and headers, and deploying: [docs/deploy.md](docs/deploy.md).
 
 MIT, Copyright Vu Van Ha.

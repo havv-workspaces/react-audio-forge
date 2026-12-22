@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    // the linked shared library must see this app's copy of vite, not the one of a workspace install above it
+    "paths": { "vite": ["./node_modules/vite/dist/node/index.d.ts"] }
   },
   "include": ["src", "vite.config.ts", "playwright.config.ts", "e2e/*.ts"]
 }

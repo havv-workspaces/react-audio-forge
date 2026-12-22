@@ -1,0 +1,37 @@
+# Production deploy config (owner-gated: `wrangler deploy` and every `--remote` command are
+# run only by the owner or by the manual deploy workflow, never by an agent).
+name = "audio-forge"
+# vendor/ is produced by `pnpm forge:fetch` (forge.version = release tag or "local").
+# index.js is the real module entry; build/worker/shim.mjs only re-exports it.
+main = "vendor/worker/build/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# The Worker has no assets fallback and answers only POST /api/events. Only /api/* invokes
+# it; every other request is served by the platform from dist/ (and `public/_headers`
+# applies to those responses). Static asset requests do not invoke the Worker.
+[assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "audio-forge"
+# D1 database created in the Cloudflare dashboard (the id is an identifier, not a secret).
+database_id = "c420184a-c4cf-45e8-9a41-34ffed910f50"
+migrations_dir = "vendor/worker/migrations"
+
+# One shared bucket (the Worker passes a constant key and never reads the request): at most 300 POSTs per 60 s
+# per Cloudflare location. It slows a flood down but is not a daily cap. Over the limit the Worker answers 429.
+[[ratelimits]]
+name = "EVENTS_LIMIT"
+namespace_id = "517017"
+simple = { limit = 300, period = 60 }
+
+[triggers]
+# Daily cleanup of rows older than 7 days.
+crons = ["27 3 * * *"]
+
+[observability]
+enabled = false
