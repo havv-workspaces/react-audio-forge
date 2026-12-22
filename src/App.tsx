@@ -80,7 +80,7 @@ export default function App() {
         {tab === "stems" && <p className="note">{t("stems.soon")}</p>}
       </main>
       <footer className="note">
-        {t("privacy")} · <a href="/licenses/lame.txt">{t("licences")}</a>
+        {t("privacy")} · <a href="/licenses/lame.txt" target="_blank" rel="noopener">{t("licences")}</a>
       </footer>
     </div>
   );

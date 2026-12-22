@@ -340,3 +340,12 @@ test("names LAME's licence", async ({ page }) => {
   const href = await page.getByRole("link", { name: /LAME/ }).getAttribute("href");
   expect(await (await page.request.get(href!)).text()).toContain("lame-COPYING.txt");
 });
+
+test("opening the licence keeps the converted files", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "tone.wav")).toContainText("Done");
+  const [licence] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: /LAME/ }).click()]);
+  await licence.close();
+  await expect(row(page, "tone.wav")).toContainText("Done");
+});
