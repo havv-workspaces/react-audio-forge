@@ -7,15 +7,14 @@ import type { Row } from "../state";
 interface Props {
   t: Translate;
   row: Row;
-  /** The download's name, set once the row is done. */
-  output: string | null;
   onRemove: (id: string) => void;
   onCancel: (id: string) => void;
 }
 
-export function JobRow({ t, row, output, onRemove, onCancel }: Props) {
+export function JobRow({ t, row, onRemove, onCancel }: Props) {
   const { job, file } = row;
   const name = file.name;
+  const output = job?.state === "done" ? job.name : null;
   const code = row.status === "error" ? row.code! : job?.state === "error" ? job.code : null;
   return (
     <li>

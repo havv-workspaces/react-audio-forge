@@ -213,7 +213,8 @@
   gap: 4px;
 }
 
-.bench__go[aria-disabled="true"] {
+.bench__go[aria-disabled="true"],
+.bench__zip[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }

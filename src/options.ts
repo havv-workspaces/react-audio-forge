@@ -56,7 +56,11 @@ export function toOptions(form: Form): Parsed {
   const fadeOut = time("fadeOut", 0);
   if (trimEnd !== null && !invalid.includes("trimStart") && trimEnd <= trimStart) invalid.push("trimEnd");
   if (invalid.length) return { ok: false, invalid };
-  const bits = form.format === "flac" && form.bits === 32 ? 24 : form.bits;
-  const { format, bitrate, sampleRate, channels } = form;
+  const { format, channels } = form;
+  // what a format does not use stays fixed, so that changing it does not make finished files stale
+  const opus = format === "opus";
+  const bits = opus ? DEFAULT_OPTIONS.bits : format === "flac" && form.bits === 32 ? 24 : form.bits;
+  const bitrate = opus ? form.bitrate : DEFAULT_OPTIONS.bitrate;
+  const sampleRate = opus ? null : form.sampleRate;
   return { ok: true, options: { format, bits, bitrate, sampleRate, channels, trimStart, trimEnd, fadeIn, fadeOut, loudness: form.normalise ? form.target : null } };
 }

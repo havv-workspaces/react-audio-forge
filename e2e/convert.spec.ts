@@ -178,3 +178,13 @@ test("downloads everything done as a ZIP, with distinct names", async ({ page })
   const entries = unzipSync(new Uint8Array(await readFile(await d.path())));
   expect(Object.keys(entries).sort()).toEqual(["name (2).flac", "name.flac"]);
 });
+
+test("the ZIP button keeps keyboard focus", async ({ page }) => {
+  await open(page, add("one.wav", wav()), add("two.wav", wav()));
+  await expect(convertButton(page)).toHaveText("Convert 2 files");
+  await convertButton(page).click();
+  const zip = page.getByRole("button", { name: "Download all (ZIP)" });
+  await zip.focus();
+  await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  await expect(zip).toBeFocused();
+});

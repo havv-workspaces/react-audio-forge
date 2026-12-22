@@ -37,7 +37,7 @@ describe("rowsReducer: conversion", () => {
   it("goes from converting through progress to done", () => {
     expect(converting()[0]!.job).toEqual({ state: "converting", fraction: 0, settings: "s" });
     expect(rowsReducer(converting(), { type: "progress", id: "a", fraction: 0.4 })[0]!.job).toEqual({ state: "converting", fraction: 0.4, settings: "s" });
-    expect(rowsReducer(converting(), { type: "converted", id: "a", result: done })[0]!.job).toEqual({ state: "done", result: done, settings: "s" });
+    expect(rowsReducer(converting(), { type: "converted", id: "a", result: done })[0]!.job).toEqual({ state: "done", result: done, settings: "s", name: "a.flac" });
   });
   it("records a failure, and drops the job on cancel", () => {
     expect(rowsReducer(converting(), { type: "converted", id: "a", result: { ok: false, code: "corrupt" } })[0]!.job).toEqual({ state: "error", code: "corrupt" });
@@ -47,5 +47,23 @@ describe("rowsReducer: conversion", () => {
     expect(rowsReducer(add(), { type: "converting", id: "a", settings: "s" })[0]!.job).toBeUndefined();
     expect(rowsReducer(ready(), { type: "progress", id: "a", fraction: 0.4 })[0]!.job).toBeUndefined();
     expect(rowsReducer(ready(), { type: "converted", id: "a", result: done })[0]!.job).toBeUndefined();
+  });
+});
+
+describe("rowsReducer: download names", () => {
+  const done = { ok: true, blob: new Blob(), extension: "flac", gainCapped: false, damaged: false } as const;
+  const two = () => {
+    let rows = rowsReducer([], { type: "add", rows: [{ id: "a", file: sized("name.wav", 1) }, { id: "b", file: sized("name.mp3", 1) }] });
+    for (const id of ["a", "b"]) rows = rowsReducer(rowsReducer(rows, { type: "probed", id, info: INFO }), { type: "converting", id, settings: "s" });
+    return rows;
+  };
+  const names = (rows: Row[]) => rows.map((r) => (r.job?.state === "done" ? r.job.name : null));
+
+  it("gives a name once, when the file finishes, and never changes it", () => {
+    let rows = rowsReducer(two(), { type: "converted", id: "b", result: done });
+    expect(names(rows)).toEqual([null, "name.flac"]);
+    rows = rowsReducer(rows, { type: "converted", id: "a", result: done });
+    expect(names(rows)).toEqual(["name (2).flac", "name.flac"]);
+    expect(names(rowsReducer(rows, { type: "remove", id: "b" }))).toEqual(["name (2).flac"]);
   });
 });

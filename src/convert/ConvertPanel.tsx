@@ -4,7 +4,6 @@ import { opusSupported } from "../audio/opus";
 import type { ConvertOptions } from "../audio/types";
 import { DropZone } from "../components/DropZone";
 import type { Translate } from "../i18n";
-import { outputName } from "../lib/names";
 import { zipBlobs } from "../lib/zip";
 import { DEFAULT_FORM, toOptions, type Form } from "../options";
 import type { Row } from "../state";
@@ -30,11 +29,9 @@ export function ConvertPanel({ t, rows, onFiles, onConvert, onRemove, onCancel }
   const toast = useToast();
   useEffect(() => void opusSupported().then(setOpus), []);
 
-  // names are claimed in list order, so a download and its ZIP entry agree
-  const taken = new Set<string>();
-  const done = rows.flatMap((r) => (r.job?.state === "done" ? [{ id: r.id, name: outputName(r.file.name, r.job.result.extension, taken), blob: r.job.result.blob }] : []));
-  const names = new Map(done.map((d) => [d.id, d.name]));
+  const done = rows.flatMap((r) => (r.job?.state === "done" ? [{ name: r.job.name, blob: r.job.result.blob }] : []));
   const downloadAll = async () => {
+    if (zipping) return;
     setZipping(true);
     try {
       saveBlob(await zipBlobs(done), "audio-forge.zip");
@@ -64,14 +61,14 @@ export function ConvertPanel({ t, rows, onFiles, onConvert, onRemove, onCancel }
       </div>
       <section className="bench__results" aria-label={t("results.label")}>
         {done.length > 1 && (
-          <Button className="bench__zip" disabled={zipping} onClick={() => void downloadAll()}>
+          <Button className="bench__zip" aria-disabled={zipping} onClick={() => void downloadAll()}>
             {t("results.zip")}
           </Button>
         )}
         {rows.length ? (
           <ul className="files">
             {rows.map((row) => (
-              <JobRow key={row.id} t={t} row={row} output={names.get(row.id) ?? null} onRemove={onRemove} onCancel={onCancel} />
+              <JobRow key={row.id} t={t} row={row} onRemove={onRemove} onCancel={onCancel} />
             ))}
           </ul>
         ) : (

@@ -84,6 +84,8 @@ export function opusEncoder(channels: number, kbps: number, platform: OpusPlatfo
     for (let from = 0; from < pcm.length; from += SLICE * channels) {
       // an encoder that errors closes itself and stops draining its queue
       while (!failed && encoder.encodeQueueSize > MAX_QUEUE) await dequeued();
+      // it closes before it reports: a closed encoder has failed already
+      if (encoder.state === "closed") failed = true;
       check();
       const data = pcm.slice(from, from + SLICE * channels);
       const frames = data.length / channels;

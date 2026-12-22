@@ -32,6 +32,14 @@ describe("options", () => {
     expect(toOptions({ ...DEFAULT_FORM, trimStart: "5", trimEnd: "5" })).toEqual({ ok: false, invalid: ["trimEnd"] });
   });
 
+  it("leaves out of the options what the format does not use", () => {
+    const flac = toOptions({ ...DEFAULT_FORM, bitrate: 96 });
+    expect(flac).toEqual(toOptions(DEFAULT_FORM));
+    const opus = (change: object) => toOptions({ ...DEFAULT_FORM, format: "opus", ...change });
+    expect(opus({ bits: 24, sampleRate: 8000 })).toEqual(opus({}));
+    expect(opus({ bitrate: 96 })).toMatchObject({ options: { bitrate: 96 } });
+  });
+
   it("uses 24 bits where FLAC cannot hold 32", () => {
     expect(toOptions({ ...DEFAULT_FORM, bits: 32 })).toMatchObject({ options: { bits: 24 } });
     expect(toOptions({ ...DEFAULT_FORM, format: "wav", bits: 32 })).toMatchObject({ options: { bits: 32 } });

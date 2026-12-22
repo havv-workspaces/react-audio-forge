@@ -19,12 +19,21 @@ function fakePlatform({ preSkip, fail }: { preSkip?: number; fail?: boolean } = 
       this.state = "configured";
     }
     encode(data: { numberOfFrames: number }) {
+      if (this.state === "closed") throw new DOMException("closed", "InvalidStateError");
       log.given += data.numberOfFrames;
       this.buffered += data.numberOfFrames;
       log.maxQueue = Math.max(log.maxQueue, ++this.encodeQueueSize);
       setTimeout(() => {
+        if (fail) {
+          if (this.state === "closed") return;
+          // as the spec has it: the queue is reset and announced before the error is reported
+          this.state = "closed";
+          this.encodeQueueSize = 0;
+          this.dispatchEvent(new Event("dequeue"));
+          setTimeout(() => this.init.error(new DOMException("boom")));
+          return;
+        }
         this.encodeQueueSize--;
-        if (fail) this.init.error(new DOMException("boom"));
         for (; this.buffered >= 960; this.buffered -= 960) this.emit();
         this.dispatchEvent(new Event("dequeue"));
       });

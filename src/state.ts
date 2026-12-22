@@ -1,9 +1,10 @@
 import type { Converted, ConvertResult, ErrorCode, Info } from "./audio/types";
+import { outputName } from "./lib/names.ts";
 
 export const MAX_FILE_BYTES = 1024 ** 3;
 
 /** `settings` names the options a job was started with: a result stands until they change. */
-export type Job = { state: "converting"; fraction: number; settings: string } | { state: "done"; result: Converted; settings: string } | { state: "error"; code: ErrorCode };
+export type Job = { state: "converting"; fraction: number; settings: string } | { state: "done"; result: Converted; settings: string; name: string } | { state: "error"; code: ErrorCode };
 
 export interface Row {
   id: string;
@@ -47,7 +48,14 @@ export function rowsReducer(rows: Row[], action: RowAction): Row[] {
       return job(action.id, (settings) => ({ state: "converting", fraction: action.fraction, settings }));
     case "converted": {
       const { result } = action;
-      if (result.ok) return job(action.id, (settings) => ({ state: "done", result, settings }));
+      if (result.ok) {
+        const row = rows.find((r) => r.id === action.id);
+        if (!row) return rows;
+        // claimed once, so a name already downloaded never changes
+        const taken = new Set(rows.flatMap((r) => (r.job?.state === "done" ? [r.job.name.toLowerCase()] : [])));
+        const name = outputName(row.file.name, result.extension, taken);
+        return job(action.id, (settings) => ({ state: "done", result, settings, name }));
+      }
       return job(action.id, () => (result.code === "cancelled" ? undefined : { state: "error", code: result.code }));
     }
   }
