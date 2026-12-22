@@ -142,6 +142,7 @@ export async function convert(file: File, o: ConvertOptions, deps: PipelineDeps,
     onProgress(1);
     return { ok: true, blob, extension: format, gainCapped, damaged };
   } catch (error) {
+    if (typeof BroadcastChannel !== "undefined") new BroadcastChannel("diag").postMessage(`pipeline: ${error}`);
     return { ok: false, code: toCode(error) };
   } finally {
     stages.free();

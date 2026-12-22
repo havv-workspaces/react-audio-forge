@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
 import { mp3, wav } from "./fixtures";
 
@@ -232,12 +232,18 @@ async function record(page: Page, mimeType: string): Promise<Buffer> {
   return Buffer.from(base64, "base64");
 }
 
-test("converts the Opus it wrote back to WAV, at the same length", async ({ page, browserName }) => {
+test("converts the Opus it wrote back to WAV, at the same length", async ({ page, browserName }, testInfo) => {
+  // TEMPORARY diagnostics
+  page.on("console", (m) => console.log(browserName, m.text()));
+  await page.addInitScript(() => {
+    new BroadcastChannel("diag").onmessage = (e) => console.log("diag", e.data);
+  });
   await needs(page, browserName, "Opus encoder", opusEncoder);
   await open(page, add("tone.wav", wav()));
   await page.getByRole("button", { name: "Opus", exact: true }).click();
   await convertButton(page).click();
   const opus = await download(page, "tone.opus");
+  await writeFile(testInfo.outputPath("tone.opus"), opus.bytes);
   await page.getByTestId("file-input").setInputFiles(add("back.opus", opus.bytes));
   await page.getByRole("button", { name: "WAV", exact: true }).click();
   await convertButton(page).click();
