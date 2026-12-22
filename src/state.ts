@@ -17,7 +17,8 @@ export type RowAction =
   | { type: "remove"; id: string };
 
 export function rowsReducer(rows: Row[], action: RowAction): Row[] {
-  const update = (id: string, change: Partial<Row>) => rows.map((r) => (r.id === id ? { ...r, ...change } : r));
+  // only a row still waiting takes an answer
+  const update = (id: string, change: Partial<Row>) => rows.map((r) => (r.id === id && r.status === "probing" ? { ...r, ...change } : r));
   switch (action.type) {
     case "add":
       return [

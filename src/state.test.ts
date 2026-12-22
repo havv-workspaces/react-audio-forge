@@ -18,6 +18,10 @@ describe("rowsReducer", () => {
     expect(rowsReducer(add(), { type: "probed", id: "a", info: INFO })[0]).toMatchObject({ status: "ready", info: INFO });
     expect(rowsReducer(add(), { type: "failed", id: "a", code: "corrupt" })[0]).toMatchObject({ status: "error", code: "corrupt" });
   });
+  it("keeps a refusal when an answer arrives anyway", () => {
+    const refused = add(MAX_FILE_BYTES + 1);
+    expect(rowsReducer(refused, { type: "probed", id: "a", info: INFO })[0]!.status).toBe("error");
+  });
   it("removes, and ignores a late answer for a removed row", () => {
     const gone = rowsReducer(add(), { type: "remove", id: "a" });
     expect(gone).toEqual([]);
