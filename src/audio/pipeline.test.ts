@@ -54,7 +54,7 @@ describe("convert", () => {
     expect(result).toMatchObject({ ok: true, extension: "flac", gainCapped: false, damaged: true });
     expect(result.ok && (await result.blob.text())).toBe("HEAD[1][2][9]TAIL");
     expect(log.opened).toBe(1);
-    expect(log.encoders).toEqual([["flac", 44_100, 1, 16]]);
+    expect(log.encoders).toEqual([["flac", 44_100, 1, 16, 128]]);
     expect(log.live).toBe(0);
   });
 
@@ -90,6 +90,21 @@ describe("convert", () => {
     expect(mid.result).toEqual({ ok: false, code: "corrupt" });
     expect(mid.log.live).toBe(0);
     expect((await run({}, { failAt: "open" })).result).toEqual({ ok: false, code: "unknown_format" });
+  });
+
+  it("encodes Opus at 48 kHz, waiting for the browser's encoder", async () => {
+    const { deps, log } = fakes();
+    const sync = deps.encoder;
+    deps.encoder = (...args) => {
+      const stage = sync(...args);
+      return { ...stage, push: async (pcm) => stage.push(pcm), finish: async () => stage.finish() };
+    };
+    const result = await convert(new File(["x"], "a.wav"), { ...OPTIONS, format: "opus", bitrate: 96, sampleRate: 22_050 }, deps, () => {});
+    expect(result).toMatchObject({ ok: true, extension: "opus" });
+    expect(result.ok && (await result.blob.text())).toBe("HEAD[1][2][9]TAIL");
+    expect(log.processors[0]).toMatchObject({ sampleRate: 48_000 });
+    expect(log.encoders).toEqual([["opus", 44_100, 1, 16, 96]]);
+    expect(log.live).toBe(0);
   });
 
   it("refuses a file over 1 GB without opening it", async () => {

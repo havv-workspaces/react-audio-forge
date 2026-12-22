@@ -1,7 +1,7 @@
 // Pulls one file through the wasm stages in chunks. The stages come in as `deps`, so the order of the
 // work can be tested without a browser or wasm.
 import { MAX_FILE_BYTES } from "../state";
-import { toCode, type ConvertOptions, type ConvertResult, type ProcessorOptions } from "./types";
+import { toCode, type ConvertOptions, type ConvertResult, type Format, type ProcessorOptions } from "./types";
 
 interface Stage {
   free(): void;
@@ -24,16 +24,17 @@ export interface MeterStage extends Stage {
   push(pcm: Float32Array): void;
   finish(target: number | null): { frames: number; gainDb: number; capped: boolean };
 }
+/** The Opus stage answers later: the browser's encoder is asynchronous. */
 export interface EncoderStage extends Stage {
-  push(pcm: Float32Array): Uint8Array;
+  push(pcm: Float32Array): Uint8Array | Promise<Uint8Array>;
   /** `[header, tail]`. */
-  finish(): [Uint8Array, Uint8Array];
+  finish(): [Uint8Array, Uint8Array] | Promise<[Uint8Array, Uint8Array]>;
 }
 export interface PipelineDeps {
   openSource(file: File): SourceStage;
   processor(rate: number, channels: number, options: ProcessorOptions): ProcessorStage;
   meter(rate: number, channels: number): MeterStage;
-  encoder(format: "wav" | "flac", rate: number, channels: number, bits: number): EncoderStage;
+  encoder(format: Format, rate: number, channels: number, bits: number, bitrate: number): EncoderStage;
 }
 
 /** Output held on the JS heap before it is handed to a Blob, which the browser may keep on disk. */
@@ -75,21 +76,20 @@ class Stages {
 }
 
 /** Decodes the whole source through a processor, giving each chunk of its output to `sink`. */
-function pass(stages: Stages, deps: PipelineDeps, file: File, options: ProcessorOptions, sink: (pcm: Float32Array, p: ProcessorStage) => void, onPosition: (fraction: number) => void) {
+async function pass(stages: Stages, deps: PipelineDeps, file: File, options: ProcessorOptions, sink: (pcm: Float32Array, p: ProcessorStage) => void | Promise<void>, onPosition: (fraction: number) => void) {
   const source = stages.keep(deps.openSource(file));
   const processor = stages.keep(deps.processor(source.sampleRate, source.channels, options));
   for (let pcm = source.nextPcm(); pcm; pcm = source.nextPcm()) {
-    sink(processor.push(pcm), processor);
+    await sink(processor.push(pcm), processor);
     onPosition(source.position());
   }
-  sink(processor.finish(), processor);
+  await sink(processor.finish(), processor);
   return { damaged: source.damaged() };
 }
 
 export async function convert(file: File, o: ConvertOptions, deps: PipelineDeps, onProgress: (fraction: number) => void): Promise<ConvertResult> {
   if (file.size > MAX_FILE_BYTES) return { ok: false, code: "too_large" };
   const format = o.format;
-  if (format === "opus") return { ok: false, code: "unsupported" };
 
   const stages = new Stages();
   // two passes when the gain or the length of the output must be known before writing
@@ -100,14 +100,16 @@ export async function convert(file: File, o: ConvertOptions, deps: PipelineDeps,
     const next = Math.min((index + position) / passes, 0.99);
     if (next - done >= 0.01) onProgress((done = next));
   };
-  const trim = { trimStart: o.trimStart, trimEnd: o.trimEnd, sampleRate: o.sampleRate, channels: o.channels };
+  // Opus always runs at 48 kHz
+  const sampleRate = format === "opus" ? 48_000 : o.sampleRate;
+  const trim = { trimStart: o.trimStart, trimEnd: o.trimEnd, sampleRate, channels: o.channels };
   try {
     let gainDb = 0;
     let gainCapped = false;
     let totalOutFrames: number | null = null;
     if (passes === 2) {
       let meter: MeterStage | undefined;
-      pass(
+      await pass(
         stages,
         deps,
         file,
@@ -122,15 +124,15 @@ export async function convert(file: File, o: ConvertOptions, deps: PipelineDeps,
 
     const output = new Output();
     let encoder: EncoderStage | undefined;
-    const { damaged } = pass(
+    const { damaged } = await pass(
       stages,
       deps,
       file,
       { ...trim, gainDb, fadeIn: o.fadeIn, fadeOut: o.fadeOut, totalOutFrames },
-      (pcm, p) => output.add((encoder ??= stages.keep(deps.encoder(format, p.outRate, p.outChannels, o.bits))).push(pcm)),
+      async (pcm, p) => output.add(await (encoder ??= stages.keep(deps.encoder(format, p.outRate, p.outChannels, o.bits, o.bitrate))).push(pcm)),
       report(passes - 1),
     );
-    const blob = output.file(encoder!.finish());
+    const blob = output.file(await encoder!.finish());
     onProgress(1);
     return { ok: true, blob, extension: format, gainCapped, damaged };
   } catch (error) {

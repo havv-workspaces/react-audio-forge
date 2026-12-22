@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // One job at a time. The file is read in the pieces the wasm asks for; it is never loaded whole.
-import init, { Encoder, Meter, probe, Processor, Source } from "../../vendor/wasm/audio_forge_wasm.js";
+import init, { Encoder, Meter, OggOpus, probe, Processor, Source } from "../../vendor/wasm/audio_forge_wasm.js";
+import { opusEncoder } from "./opus";
 import { convert, type PipelineDeps } from "./pipeline";
 import { position } from "./reads";
 import { toCode, type Request, type Response } from "./types";
@@ -37,7 +38,14 @@ const deps: PipelineDeps = {
   },
   processor: (rate, channels, options) => new Processor(rate, channels, options),
   meter: (rate, channels) => new Meter(rate, channels),
-  encoder(format, rate, channels, bits) {
+  encoder(format, rate, channels, bits, bitrate) {
+    // the pipeline has resampled to 48 kHz for Opus
+    if (format === "opus")
+      return opusEncoder(channels, bitrate, {
+        AudioEncoder: self.AudioEncoder,
+        AudioData: self.AudioData,
+        muxer: (ch, preSkip) => new OggOpus(ch, preSkip, 48_000),
+      });
     const encoder = Encoder[format](rate, channels, bits);
     return {
       push: (pcm) => encoder.push(pcm),

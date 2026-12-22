@@ -17,12 +17,6 @@ export function bytes(n: number): string {
   return `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
-/** The source's name with `extension` in place of its own. */
-export function outputName(name: string, extension: string): string {
-  const dot = name.lastIndexOf(".");
-  return `${dot > 0 ? name.slice(0, dot) : name}.${extension}`;
-}
-
 /** One line about a file: "M4A · AAC · 48 kHz · stereo · 3:05". */
 export function describeInfo(t: Translate, i: Info): string {
   const container = i.container.toUpperCase();

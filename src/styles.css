@@ -217,3 +217,17 @@
   opacity: 0.5;
   cursor: default;
 }
+
+.bench__zip {
+  align-self: flex-end;
+  margin-bottom: 8px;
+}
+
+.bench__results {
+  display: flex;
+  flex-direction: column;
+}
+
+.field select:disabled {
+  opacity: 0.6;
+}

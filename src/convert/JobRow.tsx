@@ -1,21 +1,22 @@
 import { Button, Card, IconButton, saveBlob } from "@workspaces/shared";
 import { Download, X } from "lucide-react";
-import { bytes, describeInfo, outputName } from "../format";
+import { bytes, describeInfo } from "../format";
 import type { Translate } from "../i18n";
 import type { Row } from "../state";
 
 interface Props {
   t: Translate;
   row: Row;
+  /** The download's name, set once the row is done. */
+  output: string | null;
   onRemove: (id: string) => void;
   onCancel: (id: string) => void;
 }
 
-export function JobRow({ t, row, onRemove, onCancel }: Props) {
+export function JobRow({ t, row, output, onRemove, onCancel }: Props) {
   const { job, file } = row;
   const name = file.name;
   const code = row.status === "error" ? row.code! : job?.state === "error" ? job.code : null;
-  const output = job?.state === "done" ? outputName(name, job.result.extension) : null;
   return (
     <li>
       <Card className="file">

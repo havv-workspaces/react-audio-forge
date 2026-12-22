@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { unzipSync } from "fflate";
 import { mp3, wav } from "./fixtures";
 
 const add = (name: string, buffer: Buffer) => ({ name, mimeType: "application/octet-stream", buffer });
@@ -144,4 +145,36 @@ test("adding a file does not redo finished ones, but new options do", async ({ p
 test("phones get a keyboard that can type m:ss", async ({ page }) => {
   await open(page, add("tone.wav", wav()));
   await expect(page.getByLabel("Start at")).not.toHaveAttribute("inputmode", /decimal|numeric/);
+});
+
+test("writes Opus that the app reads back as Opus", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await page.getByRole("button", { name: "Opus", exact: true }).click();
+  await convertButton(page).click();
+  const file = await download(page, "tone.opus");
+  expect(file.bytes.subarray(0, 4).toString()).toBe("OggS");
+  expect(file.bytes.includes("OpusHead")).toBe(true);
+  await page.getByTestId("file-input").setInputFiles(add("back.opus", file.bytes));
+  await expect(row(page, "back.opus")).toContainText("OGG · OPUS · 48 kHz · stereo");
+});
+
+test("says why Opus is not offered where the browser cannot encode it", async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (window as { AudioEncoder?: unknown }).AudioEncoder;
+  });
+  await page.goto("/");
+  await expect(page.getByText("This browser cannot write Opus")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Opus", exact: true })).toHaveCount(0);
+});
+
+test("downloads everything done as a ZIP, with distinct names", async ({ page }) => {
+  await open(page, add("name.wav", wav()), add("name.mp3", mp3(20)), add("broken.mp3", mp3(8, 100)));
+  await expect(convertButton(page)).toHaveText("Convert 3 files");
+  await convertButton(page).click();
+  await expect(row(page, "broken.mp3")).toContainText("damaged");
+  await expect(page.getByRole("button", { name: "Download name (2).flac" })).toBeVisible();
+  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download all (ZIP)" }).click()]);
+  expect(d.suggestedFilename()).toBe("audio-forge.zip");
+  const entries = unzipSync(new Uint8Array(await readFile(await d.path())));
+  expect(Object.keys(entries).sort()).toEqual(["name (2).flac", "name.flac"]);
 });

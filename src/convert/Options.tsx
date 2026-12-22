@@ -6,13 +6,16 @@ import { SAMPLE_RATES, type Form, type TimeField } from "../options";
 interface Props {
   t: Translate;
   form: Form;
+  /** Whether the browser can write Opus; null until it has said. */
+  opus: boolean | null;
   invalid: readonly TimeField[];
   onChange: (change: Partial<Form>) => void;
 }
 
 const TIMES = ["trimStart", "trimEnd", "fadeIn", "fadeOut"] as const;
+const BITRATES = [64, 96, 128, 160, 192, 256] as const;
 
-export function Options({ t, form, invalid, onChange }: Props) {
+export function Options({ t, form, opus, invalid, onChange }: Props) {
   const id = useId();
   const depths = form.format === "wav" ? ([16, 24, 32] as const) : ([16, 24] as const);
   const depth = form.format === "flac" && form.bits === 32 ? 24 : form.bits;
@@ -28,9 +31,21 @@ export function Options({ t, form, invalid, onChange }: Props) {
           items={[
             { value: "flac", label: "FLAC", lang: "en" },
             { value: "wav", label: "WAV", lang: "en" },
+            ...(opus ? [{ value: "opus" as const, label: "Opus", lang: "en" }] : []),
           ]}
         />
+        {opus === false && <p className="hint">{t("options.noOpus")}</p>}
       </div>
+      {form.format === "opus" ? (
+        <label className="field">
+          <span>{t("options.bitrate")}</span>
+          <select value={form.bitrate} onChange={(e) => onChange({ bitrate: Number(e.target.value) })}>
+            {BITRATES.map((kbps) => (
+              <option key={kbps} value={kbps}>{`${kbps} kbps`}</option>
+            ))}
+          </select>
+        </label>
+      ) : (
       <div className="field">
         <span aria-hidden="true">{t("options.bits")}</span>
         <Segmented
@@ -40,9 +55,11 @@ export function Options({ t, form, invalid, onChange }: Props) {
           items={depths.map((d) => ({ value: String(d), label: d === 32 ? t("options.float") : `${d}-bit`, lang: "en" }))}
         />
       </div>
+      )}
       <label className="field">
         <span>{t("options.rate")}</span>
-        <select value={form.sampleRate ?? ""} onChange={(e) => onChange({ sampleRate: e.target.value ? Number(e.target.value) : null })}>
+        <select
+          disabled={form.format === "opus"} value={form.format === "opus" ? 48000 : (form.sampleRate ?? "")} onChange={(e) => onChange({ sampleRate: e.target.value ? Number(e.target.value) : null })}>
           <option value="">{t("options.keep")}</option>
           {SAMPLE_RATES.map((rate) => (
             <option key={rate} value={rate}>{`${rate / 1000} kHz`}</option>
