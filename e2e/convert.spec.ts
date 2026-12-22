@@ -188,3 +188,66 @@ test("the ZIP button keeps keyboard focus", async ({ page }) => {
   await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
   await expect(zip).toBeFocused();
 });
+
+/** One second of a tone, recorded by the browser itself. */
+async function record(page: Page, mimeType: string): Promise<Buffer> {
+  const base64 = await page.evaluate(async (type) => {
+    const audio = new AudioContext();
+    await audio.resume();
+    const tone = audio.createOscillator();
+    const sink = audio.createMediaStreamDestination();
+    tone.connect(sink);
+    const recorder = new MediaRecorder(sink.stream, { mimeType: type });
+    const parts: Blob[] = [];
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    const stopped = new Promise((r) => (recorder.onstop = r));
+    tone.start();
+    recorder.start();
+    await new Promise((r) => setTimeout(r, 1000));
+    recorder.stop();
+    await stopped;
+    await audio.close();
+    const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+    let text = "";
+    for (const b of bytes) text += String.fromCharCode(b);
+    return btoa(text);
+  }, mimeType);
+  return Buffer.from(base64, "base64");
+}
+
+test("converts the Opus it wrote back to WAV, at the same length", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await page.getByRole("button", { name: "Opus", exact: true }).click();
+  await convertButton(page).click();
+  const opus = await download(page, "tone.opus");
+  await page.getByTestId("file-input").setInputFiles(add("back.opus", opus.bytes));
+  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await convertButton(page).click();
+  const back = await download(page, "back.wav");
+  // one second of 48 kHz 16-bit stereo, give or take 20 ms
+  expect(Math.abs(back.bytes.length - 44 - 192_000)).toBeLessThanOrEqual(3840);
+});
+
+for (const [extension, mimeType] of [
+  ["webm", "audio/webm;codecs=opus"],
+  ["mp4", "audio/mp4;codecs=opus"],
+] as const) {
+  test(`converts a ${extension} recording`, async ({ page }) => {
+    await page.goto("/");
+    const recording = await record(page, mimeType);
+    await page.getByTestId("file-input").setInputFiles(add(`take.${extension}`, recording));
+    await page.getByRole("button", { name: "WAV", exact: true }).click();
+    await convertButton(page).click();
+    const file = await download(page, "take.wav");
+    // how long a recording turns out varies; the browser's own decoder says how long this one is
+    const frames = await page.evaluate(async (bytes) => {
+      const context = new OfflineAudioContext(2, 1, 48_000);
+      return (await context.decodeAudioData(new Uint8Array(bytes).buffer)).length;
+    }, [...recording]);
+    const ours = (file.bytes.length - 44) / (file.bytes.readUInt16LE(22) * 2);
+    console.log(extension, "frames: browser", frames, "ours", ours);
+    expect(frames).toBeGreaterThan(9600);
+    // within two packets: it may or may not trim the encoder's padding
+    expect(Math.abs(ours - frames)).toBeLessThanOrEqual(1920);
+  });
+}

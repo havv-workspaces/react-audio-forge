@@ -9,7 +9,8 @@ interface Stage {
 export interface SourceStage extends Stage {
   sampleRate: number;
   channels: number;
-  nextPcm(): Float32Array | undefined;
+  /** Answers later for a codec the browser decodes. */
+  nextPcm(): Float32Array | undefined | Promise<Float32Array | undefined>;
   damaged(): boolean;
   /** How far into the file the decoder has read, 0 to 1. */
   position(): number;
@@ -31,7 +32,7 @@ export interface EncoderStage extends Stage {
   finish(): [Uint8Array, Uint8Array] | Promise<[Uint8Array, Uint8Array]>;
 }
 export interface PipelineDeps {
-  openSource(file: File): SourceStage;
+  openSource(file: File): SourceStage | Promise<SourceStage>;
   processor(rate: number, channels: number, options: ProcessorOptions): ProcessorStage;
   meter(rate: number, channels: number): MeterStage;
   encoder(format: Format, rate: number, channels: number, bits: number, bitrate: number): EncoderStage;
@@ -77,9 +78,9 @@ class Stages {
 
 /** Decodes the whole source through a processor, giving each chunk of its output to `sink`. */
 async function pass(stages: Stages, deps: PipelineDeps, file: File, options: ProcessorOptions, sink: (pcm: Float32Array, p: ProcessorStage) => void | Promise<void>, onPosition: (fraction: number) => void) {
-  const source = stages.keep(deps.openSource(file));
+  const source = stages.keep(await deps.openSource(file));
   const processor = stages.keep(deps.processor(source.sampleRate, source.channels, options));
-  for (let pcm = source.nextPcm(); pcm; pcm = source.nextPcm()) {
+  for (let pcm = await source.nextPcm(); pcm; pcm = await source.nextPcm()) {
     await sink(processor.push(pcm), processor);
     onPosition(source.position());
   }

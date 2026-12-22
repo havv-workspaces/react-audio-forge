@@ -2,6 +2,8 @@ import type { Converted, ConvertResult, ErrorCode, Info } from "./audio/types";
 import { outputName } from "./lib/names.ts";
 
 export const MAX_FILE_BYTES = 1024 ** 3;
+/** As in the Rust core: 3 hours. */
+export const MAX_DURATION_SEC = 10_800;
 
 /** `settings` names the options a job was started with: a result stands until they change. */
 export type Job = { state: "converting"; fraction: number; settings: string } | { state: "done"; result: Converted; settings: string; name: string } | { state: "error"; code: ErrorCode };

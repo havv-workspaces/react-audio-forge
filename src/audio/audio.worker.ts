@@ -4,7 +4,8 @@ import init, { Encoder, Meter, OggOpus, probe, Processor, Source } from "../../v
 import { opusEncoder } from "./opus";
 import { convert, type PipelineDeps } from "./pipeline";
 import { position } from "./reads";
-import { toCode, type Request, type Response } from "./types";
+import { toCode, type Info, type Request, type Response } from "./types";
+import { externalSource } from "./webcodecs";
 
 const ready = init();
 const post = (r: Response) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(r);
@@ -26,7 +27,11 @@ const deps: PipelineDeps = {
   openSource(file) {
     const { read, position } = reads(file);
     const source = new Source(file.size, read);
-    const info = source.info() as { sampleRate: number; channels: number };
+    const info = source.info() as Info;
+    if (info.external) {
+      const packets = { nextPacket: () => source.nextPacket(), free: () => source.free() };
+      return externalSource(packets, { ...info, codecPrivate: info.codecPrivate ?? null }, { AudioDecoder: self.AudioDecoder, EncodedAudioChunk: self.EncodedAudioChunk }, position);
+    }
     return {
       sampleRate: info.sampleRate,
       channels: info.channels,

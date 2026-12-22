@@ -10,6 +10,8 @@ export interface Info {
   durationSec: number | null;
   /** A codec only the browser can decode. */
   external: boolean;
+  /** Setup data of an external codec. */
+  codecPrivate?: number[] | null;
 }
 
 export type Format = "wav" | "flac" | "opus";
