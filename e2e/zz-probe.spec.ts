@@ -13,7 +13,7 @@ test("probe the browser's Opus decoder", async ({ page }) => {
       const encoder = new AudioEncoder({
         output(chunk, meta) {
           const d = meta?.decoderConfig?.description;
-          if (d) head = new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0));
+          if (d) head = Uint8Array.from(ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d));
           const bytes = new Uint8Array(chunk.byteLength);
           chunk.copyTo(bytes);
           packets.push(bytes);
