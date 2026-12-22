@@ -29,6 +29,8 @@ const failed = (reply: { ok: false; code: Failed["code"] }): Failed => ({ ok: fa
 
 export class AudioPool {
   private readonly slots: Slot[];
+  /** Takes probes only, while every other worker is busy converting: a conversion can take minutes. */
+  private readonly spare: Slot = { worker: null, job: null };
   private readonly queue: Job[] = [];
   private nextId = 1;
   private closed = false;
@@ -56,18 +58,15 @@ export class AudioPool {
 
   /** Ends the job under `key`, if there is one: a running job takes its worker with it. */
   cancel(key: string): void {
-    const at = this.queue.findIndex((j) => j.key === key);
-    if (at >= 0) {
-      const [job] = this.queue.splice(at, 1);
-      job!.resolve(cancelled(job!.request.id));
-      return;
+    const ended = this.queue.filter((j) => j.key === key);
+    for (const job of ended) this.queue.splice(this.queue.indexOf(job), 1);
+    for (const slot of this.slots) {
+      if (slot.job?.key !== key) continue;
+      ended.push(slot.job);
+      slot.job = null;
+      this.discard(slot);
     }
-    const slot = this.slots.find((s) => s.job?.key === key);
-    if (!slot) return;
-    const job = slot.job!;
-    slot.job = null;
-    this.discard(slot);
-    job.resolve(cancelled(job.request.id));
+    for (const job of ended) job.resolve(cancelled(job.request.id));
     this.pump();
   }
 
@@ -75,7 +74,7 @@ export class AudioPool {
   terminate(): void {
     this.closed = true;
     const left = this.queue.splice(0);
-    for (const slot of this.slots) {
+    for (const slot of [...this.slots, this.spare]) {
       if (slot.job) left.push(slot.job);
       slot.job = null;
       this.discard(slot);
@@ -86,7 +85,11 @@ export class AudioPool {
   private run(request: Request, extra: Pick<Job, "key" | "onProgress"> = {}): Promise<Reply> {
     if (this.closed) return Promise.resolve(crashed(request.id));
     return new Promise((resolve) => {
-      this.queue.push({ request, resolve, ...extra });
+      const job: Job = { request, resolve, ...extra };
+      // a probe is quick, and its row is waiting: it goes before queued conversions
+      const at = request.kind === "probe" ? this.queue.findIndex((j) => j.request.kind === "convert") : -1;
+      if (at < 0) this.queue.push(job);
+      else this.queue.splice(at, 0, job);
       this.pump();
     });
   }
@@ -95,14 +98,20 @@ export class AudioPool {
     for (const slot of this.slots) {
       if (slot.job) continue;
       const job = this.queue.shift();
-      if (!job) return;
-      slot.job = job;
-      try {
-        slot.worker ??= this.start(slot);
-        slot.worker.postMessage(job.request);
-      } catch {
-        this.settle(slot, crashed(job.request.id));
-      }
+      if (!job) break;
+      this.give(slot, job);
+    }
+    const busy = this.slots.every((s) => s.job?.request.kind === "convert");
+    if (busy && !this.spare.job && this.queue[0]?.request.kind === "probe") this.give(this.spare, this.queue.shift()!);
+  }
+
+  private give(slot: Slot, job: Job): void {
+    slot.job = job;
+    try {
+      slot.worker ??= this.start(slot);
+      slot.worker.postMessage(job.request);
+    } catch {
+      this.settle(slot, crashed(job.request.id));
     }
   }
 

@@ -2,21 +2,22 @@
 // One job at a time. The file is read in the pieces the wasm asks for; it is never loaded whole.
 import init, { Encoder, Meter, probe, Processor, Source } from "../../vendor/wasm/audio_forge_wasm.js";
 import { convert, type PipelineDeps } from "./pipeline";
+import { position } from "./reads";
 import { toCode, type Request, type Response } from "./types";
 
 const ready = init();
 const post = (r: Response) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(r);
 
-/** `read(offset, len)` over a File, noting the furthest byte asked for. */
+/** `read(offset, len)` over a File, noting where the decoder is. */
 function reads(file: File) {
   const reader = new FileReaderSync();
-  let furthest = 0;
+  const at = position(file.size);
   return {
     read: (offset: number, len: number) => {
-      furthest = Math.max(furthest, offset + len);
+      at.read(offset, len);
       return new Uint8Array(reader.readAsArrayBuffer(file.slice(offset, offset + len)));
     },
-    position: () => (file.size ? Math.min(furthest / file.size, 1) : 1),
+    position: at.fraction,
   };
 }
 

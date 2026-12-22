@@ -134,6 +134,34 @@ describe("AudioPool.convert", () => {
     expect(workers).toHaveLength(1);
     expect(workers[0]!.sent).toHaveLength(1);
   });
+
+  it("answers a probe while every worker is converting, ahead of queued conversions", async () => {
+    const { pool, workers, answer } = make();
+    void pool.convert("row1", file("1"), options, () => {});
+    void pool.convert("row2", file("2"), options, () => {});
+    const probes = [pool.probe(file("p1")), pool.probe(file("p2"))];
+    expect(workers).toHaveLength(2);
+    expect(workers[1]!.sent.map((m) => m.file.name)).toEqual(["p1"]);
+    answer(workers[1]!);
+    expect(workers[1]!.sent.at(-1)!.file.name).toBe("p2");
+    answer(workers[1]!);
+    expect((await Promise.all(probes)).map((r) => r.ok)).toEqual([true, true]);
+    // the spare worker never takes a conversion
+    expect(workers[1]!.sent).toHaveLength(2);
+    done(workers[0]!);
+    expect(workers[0]!.sent.at(-1)!.file.name).toBe("2");
+  });
+
+  it("cancels every job under a key", async () => {
+    const { pool, workers } = make();
+    const jobs = [pool.convert("row1", file("1"), options, () => {}), pool.convert("row1", file("1"), options, () => {})];
+    pool.cancel("row1");
+    expect(await Promise.all(jobs)).toEqual([
+      { ok: false, code: "cancelled" },
+      { ok: false, code: "cancelled" },
+    ]);
+    expect(workers[0]!.terminated).toBe(true);
+  });
 });
 
 describe("toCode", () => {
