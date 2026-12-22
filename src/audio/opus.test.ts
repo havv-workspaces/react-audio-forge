@@ -4,7 +4,14 @@ import { opusEncoder, opusSupported, type OpusPlatform } from "./opus";
 const text = (s: string) => new TextEncoder().encode(s);
 
 /** An encoder that emits one 20 ms packet for every 960 frames, a tick after they are given. */
-function fakePlatform({ preSkip, fail }: { preSkip?: number; fail?: boolean } = {}) {
+interface Fake {
+  preSkip?: number;
+  fail?: boolean;
+  /** What every packet holds, and the duration the encoder claims for it. */
+  packet?: number[];
+  duration?: number;
+}
+function fakePlatform({ preSkip, fail, packet = [0xfc, 0xff, 0xfe], duration = 20_000 }: Fake = {}) {
   const log = { given: 0, maxQueue: 0, configured: null as unknown, muxed: [] as number[], finished: -1, preSkip: -1 };
   class Encoder extends EventTarget {
     encodeQueueSize = 0;
@@ -51,7 +58,7 @@ function fakePlatform({ preSkip, fail }: { preSkip?: number; fail?: boolean } = 
       new DataView(head.buffer).setUint16(10, preSkip ?? 0, true);
       const meta = !this.described && preSkip !== undefined ? { decoderConfig: { codec: "opus", sampleRate: 48_000, numberOfChannels: 2, description: head } } : {};
       this.described = true;
-      this.init.output({ byteLength: 3, duration: 20_000, copyTo: (to: Uint8Array) => to.set([1, 2, 3]) } as unknown as EncodedAudioChunk, meta);
+      this.init.output({ byteLength: packet.length, duration, copyTo: (to: Uint8Array) => to.set(packet) } as unknown as EncodedAudioChunk, meta);
     }
   }
   const platform: OpusPlatform = {
@@ -111,6 +118,17 @@ describe("opusEncoder", () => {
     const { log, file } = await encode(100);
     expect(log.finished).toBe(100);
     expect(file).toBe("pend");
+  });
+
+  // the TOC byte names the frame size and how many frames follow (RFC 6716, 3.1)
+  it.each([
+    ["one 20 ms CELT frame", [0xfc], 960],
+    ["one 60 ms SILK frame", [3 << 3], 2880],
+    ["two 10 ms hybrid frames", [(12 << 3) | 1], 960],
+    ["eight 2.5 ms CELT frames", [(16 << 3) | 3, 8], 960],
+  ])("counts %s from the packet, not from the duration the encoder claims", async (_name, packet, frames) => {
+    const { log } = await encode(960, { packet, duration: 27_563 });
+    expect(new Set(log.muxed)).toEqual(new Set([frames]));
   });
 
   it("fails with encode_failed when the browser's encoder does", async () => {
