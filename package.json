@@ -1,0 +1,37 @@
+{
+  "name": "react-audio-forge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "shared:link": "node scripts/link-shared.mjs --name react-shared --target ../../shared",
+    "wasm:copy": "node scripts/copy-wasm.mjs",
+    "dev": "pnpm run shared:link && pnpm run wasm:copy && vite",
+    "build": "pnpm run shared:link && pnpm run wasm:copy && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "pnpm run shared:link && vitest run",
+    "e2e": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@workspaces/shared": "link:vendor/react-shared",
+    "lucide-react": "^1.85.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^4.0.0"
+  }
+}

@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+test("shell: header, tool switcher, tabs, notice; same origin only", async ({ page, baseURL }) => {
+  const errors: string[] = [];
+  const foreign: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => !r.url().startsWith(baseURL!) && foreign.push(r.url()));
+  await page.goto("/");
+
+  await expect(page).toHaveTitle("Audio Forge");
+  const tools = page.getByRole("navigation", { name: "Tools" });
+  await expect(tools.getByRole("link", { name: "Image" })).toHaveAttribute("href", "https://image-forge.havv-tools.workers.dev/");
+  await expect(tools.locator('[aria-current="page"]')).toHaveText("Audio");
+  await expect(page.getByRole("button", { name: "Convert audio" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Only process audio you have the right to use")).toBeVisible();
+
+  await page.getByRole("button", { name: "Split stems" }).click();
+  await expect(page.getByText("Coming soon")).toBeVisible();
+
+  expect(errors).toEqual([]);
+  expect(foreign).toEqual([]);
+});
+
+test("language and theme switch and are remembered", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "VI", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Chuyển đổi" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+
+  const html = page.locator("html");
+  const before = await html.getAttribute("data-theme");
+  await page.getByRole("button", { name: /giao diện/i }).click();
+  await expect(html).not.toHaveAttribute("data-theme", before!);
+  const after = await html.getAttribute("data-theme");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", after!);
+  await expect(html).toHaveAttribute("lang", "vi");
+});
+
+test("chosen files are listed and can be removed; no sideways scroll", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("file-input").setInputFiles({ name: "a very long recording name that must wrap on a phone.wav", mimeType: "audio/wav", buffer: Buffer.alloc(44) });
+  await expect(page.getByRole("listitem")).toContainText("a very long recording name");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: /^Remove / }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+});
+
+test("opens again while offline", async ({ page, context }) => {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Convert audio" })).toBeVisible();
+});

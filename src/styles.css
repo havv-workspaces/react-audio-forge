@@ -1,0 +1,93 @@
+.app {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.header__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.header__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero__title {
+  margin: 28px 0 20px;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  text-align: center;
+}
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.drop__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 40px 16px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.drop[data-dragging="true"] .drop__btn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.drop__title {
+  font-weight: 600;
+}
+
+.drop__hint,
+.note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.note {
+  text-align: center;
+}
+
+.files {
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+}
+
+.file__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
