@@ -37,6 +37,13 @@ function configFor(info: ExternalInfo): AudioDecoderConfig {
   return { codec: `mp4a.40.${(description[0] ?? 0) >> 3}`, sampleRate: info.sampleRate, numberOfChannels, description };
 }
 
+/** The OpusHead's output gain (signed, in 1/256 dB) as a factor; players apply it, so we must. */
+function headGain(head: ArrayLike<number>): number {
+  if (head.length < 18) return 1;
+  const q8 = ((head[16]! | (head[17]! << 8)) << 16) >> 16;
+  return 10 ** (q8 / (20 * 256));
+}
+
 function interleave(data: AudioData): Decoded {
   const { numberOfFrames: frames, numberOfChannels: channels, sampleRate: rate } = data;
   const pcm = new Float32Array(frames * channels);
@@ -108,6 +115,7 @@ export async function externalSource(packets: PacketSource, info: ExternalInfo, 
     let left = info.container === "ogg" && info.durationSec !== null ? Math.round(info.durationSec * rate) : Infinity;
     let frames = 0;
     let pending: Decoded | undefined = first;
+    const gain = isOpus && head ? headGain(head) : 1;
 
     return {
       sampleRate: rate,
@@ -129,7 +137,9 @@ export async function externalSource(packets: PacketSource, info: ExternalInfo, 
           left -= take;
           frames += take;
           if (frames > MAX_DURATION_SEC * rate) throw new Error("too_long");
-          return chunk.pcm.subarray(from * channels, (from + take) * channels);
+          const out = chunk.pcm.subarray(from * channels, (from + take) * channels);
+          if (gain !== 1) for (let i = 0; i < out.length; i++) out[i]! *= gain;
+          return out;
         }
         return undefined;
       },

@@ -108,6 +108,16 @@ describe("externalSource", () => {
     expect([log.closed, wasm.freed]).toEqual([true, true]);
   });
 
+  it("applies the output gain the OpusHead asks for", async () => {
+    const head = opusHead(312);
+    // -6 dB in Q7.8, signed little-endian
+    [head[16], head[17]] = [0x00, 0xfa];
+    const out = await drain(await open({ ...INFO, codecPrivate: head }).source);
+    const k = 10 ** (-6 / 20);
+    expect(out[0]).toBeCloseTo(312 * k, 2);
+    expect(out[1]).toBeCloseTo(-k, 5);
+  });
+
   it("keeps everything after the pre-skip when the length is not known", async () => {
     const webm = { ...INFO, container: "webm", durationSec: null };
     expect((await drain(await open(webm).source)).length).toBe((5 * 960 - 312) * 2);
