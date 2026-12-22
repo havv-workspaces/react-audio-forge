@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AudioPool } from "./pool";
-import { toCode, type Info, type Request } from "./types";
+import { toCode, type ConvertOptions, type Info, type Request } from "./types";
 
 class FakeWorker extends EventTarget {
   sent: Request[] = [];
@@ -93,6 +93,46 @@ describe("AudioPool", () => {
     expect(await queued).toMatchObject({ code: "worker_crashed" });
     expect(await pool.probe(file())).toMatchObject({ code: "worker_crashed" });
     expect(workers[0]!.terminated).toBe(true);
+  });
+});
+
+describe("AudioPool.convert", () => {
+  const options = { format: "wav" } as ConvertOptions;
+  const done = (w: FakeWorker) => w.reply({ id: w.sent.at(-1)!.id, kind: "convert", ok: true, blob: new Blob(), extension: "wav", gainCapped: false, damaged: false });
+
+  it("passes progress on and resolves with the result", async () => {
+    const { pool, workers } = make();
+    const seen: number[] = [];
+    const job = pool.convert("row1", file(), options, (f) => seen.push(f));
+    workers[0]!.reply({ id: workers[0]!.sent[0]!.id, kind: "progress", fraction: 0.5 });
+    done(workers[0]!);
+    expect(await job).toMatchObject({ ok: true, extension: "wav" });
+    expect(seen).toEqual([0.5]);
+  });
+
+  it("cancels a running job by ending its worker, and serves the next one", async () => {
+    const { pool, workers } = make();
+    const first = pool.convert("row1", file("1"), options, () => {});
+    const second = pool.convert("row2", file("2"), options, () => {});
+    pool.cancel("row1");
+    expect(await first).toEqual({ ok: false, code: "cancelled" });
+    expect(workers[0]!.terminated).toBe(true);
+    expect(workers[1]!.sent.at(-1)!.file.name).toBe("2");
+    done(workers[1]!);
+    expect((await second).ok).toBe(true);
+  });
+
+  it("cancels a queued job without touching the running one", async () => {
+    const { pool, workers } = make();
+    const first = pool.convert("row1", file("1"), options, () => {});
+    const second = pool.convert("row2", file("2"), options, () => {});
+    pool.cancel("row2");
+    pool.cancel("unknown");
+    expect(await second).toEqual({ ok: false, code: "cancelled" });
+    done(workers[0]!);
+    expect((await first).ok).toBe(true);
+    expect(workers).toHaveLength(1);
+    expect(workers[0]!.sent).toHaveLength(1);
   });
 });
 

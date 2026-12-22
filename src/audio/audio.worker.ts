@@ -1,18 +1,62 @@
 /// <reference lib="webworker" />
 // One job at a time. The file is read in the pieces the wasm asks for; it is never loaded whole.
-import init, { probe } from "../../vendor/wasm/audio_forge_wasm.js";
+import init, { Encoder, Meter, probe, Processor, Source } from "../../vendor/wasm/audio_forge_wasm.js";
+import { convert, type PipelineDeps } from "./pipeline";
 import { toCode, type Request, type Response } from "./types";
 
 const ready = init();
 const post = (r: Response) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(r);
 
+/** `read(offset, len)` over a File, noting the furthest byte asked for. */
+function reads(file: File) {
+  const reader = new FileReaderSync();
+  let furthest = 0;
+  return {
+    read: (offset: number, len: number) => {
+      furthest = Math.max(furthest, offset + len);
+      return new Uint8Array(reader.readAsArrayBuffer(file.slice(offset, offset + len)));
+    },
+    position: () => (file.size ? Math.min(furthest / file.size, 1) : 1),
+  };
+}
+
+const deps: PipelineDeps = {
+  openSource(file) {
+    const { read, position } = reads(file);
+    const source = new Source(file.size, read);
+    const info = source.info() as { sampleRate: number; channels: number };
+    return {
+      sampleRate: info.sampleRate,
+      channels: info.channels,
+      position,
+      nextPcm: () => source.nextPcm(),
+      damaged: () => source.damaged(),
+      free: () => source.free(),
+    };
+  },
+  processor: (rate, channels, options) => new Processor(rate, channels, options),
+  meter: (rate, channels) => new Meter(rate, channels),
+  encoder(format, rate, channels, bits) {
+    const encoder = Encoder[format](rate, channels, bits);
+    return {
+      push: (pcm) => encoder.push(pcm),
+      finish: () => encoder.finish() as [Uint8Array, Uint8Array],
+      free: () => encoder.free(),
+    };
+  },
+};
+
 self.onmessage = async (e: MessageEvent<Request>) => {
-  const { id, file } = e.data;
+  const request = e.data;
+  const { id, file } = request;
   try {
     await ready;
-    const reader = new FileReaderSync();
-    const read = (offset: number, len: number) => new Uint8Array(reader.readAsArrayBuffer(file.slice(offset, offset + len)));
-    post({ id, kind: "probe", ok: true, info: probe(file.size, read) });
+    if (request.kind === "probe") {
+      post({ id, kind: "probe", ok: true, info: probe(file.size, reads(file).read) });
+      return;
+    }
+    const result = await convert(file, request.options, deps, (fraction) => post({ id, kind: "progress", fraction }));
+    post(result.ok ? { id, kind: "convert", ...result } : { id, ...result });
   } catch (error) {
     post({ id, ok: false, code: toCode(error) });
   }

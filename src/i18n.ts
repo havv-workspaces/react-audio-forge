@@ -35,6 +35,7 @@ const en = {
   "error.no_audio": "No audio track we can read.",
   "error.bad_options": "These options do not fit this file.",
   "error.encode_failed": "The output could not be written.",
+  "error.cancelled": "Cancelled.",
   "error.worker_crashed": "Reading this file failed.",
   "pwa.updated": "A new version is ready. Reload the page to use it.",
 };
@@ -72,6 +73,7 @@ const vi: Record<Key, string> = {
   "error.no_audio": "Không có rãnh tiếng nào đọc được.",
   "error.bad_options": "Tuỳ chọn không phù hợp với tệp này.",
   "error.encode_failed": "Không ghi được tệp kết quả.",
+  "error.cancelled": "Đã huỷ.",
   "error.worker_crashed": "Đọc tệp này bị lỗi.",
   "pwa.updated": "Đã có bản mới. Tải lại trang để dùng.",
 };
