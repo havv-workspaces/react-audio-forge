@@ -4,6 +4,8 @@
 
 Ứng dụng web của audio-forge: công cụ âm thanh chạy trong trình duyệt; tệp không rời khỏi máy.
 
+Thứ duy nhất được gửi là bộ đếm ẩn danh cho mỗi lần chuyển đổi xong hoặc lỗi: định dạng nguồn, định dạng đích và thành công hay không. Không có tên, dung lượng hay nội dung tệp; không gửi gì khi bật Do Not Track hoặc Global Privacy Control. Lần chuyển đổi bị huỷ không được đếm.
+
 Trạng thái: mới bắt đầu. Đã chuyển đổi sang WAV, FLAC, Opus và MP3; chưa tách giọng.
 
 MP3 do LAME (GNU LGPL) ghi, là tệp wasm riêng chỉ tải khi xuất MP3; xem `public/licenses/lame.txt`.

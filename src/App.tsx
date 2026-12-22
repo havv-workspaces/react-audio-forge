@@ -6,12 +6,15 @@ import type { ConvertOptions } from "./audio/types";
 import { Header } from "./components/Header";
 import { ConvertPanel } from "./convert/ConvertPanel";
 import { detectLang, makeT, saveLang, type Lang } from "./i18n";
+import { recordConversion, Telemetry } from "./lib/telemetry";
 import { MAX_FILE_BYTES, rowsReducer, type Row } from "./state";
 
 type Tab = "convert" | "stems";
 
 // one pool for the page's life (module level: StrictMode's double effects must not close it)
 let pool: AudioPool | undefined;
+// anonymous format counts; sends itself when the page is hidden or left
+const telemetry = new Telemetry();
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(detectLang);
@@ -46,11 +49,14 @@ export default function App() {
   };
 
   const onConvert = (chosen: readonly Row[], options: ConvertOptions) => {
-    for (const { id, file } of chosen) {
+    for (const { id, file, info } of chosen) {
       dispatch({ type: "converting", id, settings: JSON.stringify(options) });
       void (pool ??= new AudioPool())
         .convert(id, file, options, (fraction) => dispatch({ type: "progress", id, fraction }))
-        .then((result) => dispatch({ type: "converted", id, result }));
+        .then((result) => {
+          recordConversion(telemetry, info?.container ?? "", options.format, result);
+          dispatch({ type: "converted", id, result });
+        });
     }
   };
   const onCancel = (id: string) => pool?.cancel(id);

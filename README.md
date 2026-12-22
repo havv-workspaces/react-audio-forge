@@ -4,6 +4,8 @@
 
 The web app of audio-forge: an audio tool that runs in the browser; files never leave the device.
 
+The only thing sent is an anonymous counter per finished or failed conversion: source format, output format, and whether it worked. No file name, size or content; nothing when Do Not Track or Global Privacy Control is on. Cancelled conversions are not counted.
+
 Status: early. Converts to WAV, FLAC, Opus and MP3; stem splitting is not written yet.
 
 MP3 is written by LAME (GNU LGPL), a separate wasm file fetched only for MP3; see `public/licenses/lame.txt`.

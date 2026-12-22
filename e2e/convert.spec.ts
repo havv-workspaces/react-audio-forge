@@ -353,3 +353,26 @@ test("opening the licence keeps the converted files", async ({ page }) => {
   await licence.close();
   await expect(row(page, "tone.wav")).toContainText("Done");
 });
+
+test("counts a conversion anonymously, in one same-origin request when the page is left", async ({ page, context, baseURL }) => {
+  const posts: string[] = [];
+  context.on("request", (r) => r.method() !== "GET" && posts.push(`${r.method()} ${r.url()}`));
+  await context.route("**/api/events", (route) => route.fulfill({ status: 204 }));
+  // recorded in the page: not every browser lets Playwright read the body of a beacon
+  await page.addInitScript(() => {
+    const w = window as unknown as { beacons: string[] };
+    w.beacons = [];
+    const send = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = (url, data) => {
+      if (data instanceof Blob) void data.text().then((t) => w.beacons.push(t));
+      return send(url, data);
+    };
+  });
+  await open(page, add("secret-name.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "secret-name.wav")).toContainText("Done");
+  expect(posts).toEqual([]);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { beacons: string[] }).beacons)).toEqual(['[{"src":"wav","dst":"flac","ok":true}]']);
+  await expect.poll(() => posts).toEqual([`POST ${new URL("/api/events", baseURL).href}`]);
+});

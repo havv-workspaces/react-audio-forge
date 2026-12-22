@@ -7,7 +7,7 @@ const LANGS = ["en", "vi"] as const;
 const en = {
   "app.name": "audio-forge",
   "app.tagline": "Convert audio in your browser",
-  "privacy": "Audio never leaves your device.",
+  "privacy": "Audio never leaves your device. Only anonymous counts of the formats converted are sent.",
   "licences": "MP3 encoder: LAME (LGPL)",
   "rights": "Only process audio you have the right to use",
   "nav.tools": "Tools",
@@ -77,7 +77,7 @@ export type Key = keyof typeof en;
 const vi: Record<Key, string> = {
   "app.name": "audio-forge",
   "app.tagline": "Chuyển đổi âm thanh ngay trong trình duyệt",
-  "privacy": "Âm thanh không rời khỏi máy của bạn.",
+  "privacy": "Âm thanh không rời khỏi máy của bạn. Chỉ gửi số đếm ẩn danh về định dạng đã chuyển đổi.",
   "licences": "Bộ mã hoá MP3: LAME (LGPL)",
   "rights": "Chỉ xử lý âm thanh bạn có quyền sử dụng",
   "nav.tools": "Công cụ",
