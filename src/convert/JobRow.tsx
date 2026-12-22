@@ -44,7 +44,18 @@ export function JobRow({ t, row, onRemove, onCancel }: Props) {
               <span aria-hidden="true">{job.result.extension.toUpperCase()}</span>
             </Button>
           )}
-          {job?.state === "converting" && <Button onClick={() => onCancel(row.id)}>{t("row.cancel", { name })}</Button>}
+          {job?.state === "converting" && (
+            <Button
+              aria-label={t("row.cancel", { name })}
+              onClick={(e) => {
+                // this button is about to go: leave the focus on the one that stays
+                (e.currentTarget.parentElement?.lastElementChild as HTMLElement | null)?.focus();
+                onCancel(row.id);
+              }}
+            >
+              {t("row.cancelShort")}
+            </Button>
+          )}
           <IconButton label={t("row.remove", { name })} onClick={() => onRemove(row.id)}>
             <X size={18} aria-hidden="true" />
           </IconButton>

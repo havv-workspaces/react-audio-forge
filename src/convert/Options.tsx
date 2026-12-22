@@ -61,7 +61,7 @@ export function Options({ t, form, invalid, onChange }: Props) {
         {TIMES.map((field) => (
           <label key={field} className="field">
             <span>{t(`options.${field}`)}</span>
-            <input type="text" inputMode="decimal" autoComplete="off" value={form[field]} aria-invalid={invalid.includes(field)} aria-describedby={`${id}-hint`} onChange={(e) => onChange({ [field]: e.target.value })} />
+            <input type="text" autoComplete="off" value={form[field]} aria-invalid={invalid.includes(field)} aria-describedby={`${id}-hint`} onChange={(e) => onChange({ [field]: e.target.value })} />
           </label>
         ))}
       </div>

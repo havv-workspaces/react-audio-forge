@@ -22,7 +22,9 @@ export function ConvertPanel({ t, rows, onFiles, onConvert, onRemove, onCancel }
   const [form, setForm] = useState<Form>(DEFAULT_FORM);
   const parsed = toOptions(form);
   const ready = rows.filter((r) => r.status === "ready");
-  const waiting = ready.filter((r) => r.job?.state !== "converting");
+  // not the ones being converted, nor the ones already converted with these options
+  const settings = parsed.ok ? JSON.stringify(parsed.options) : null;
+  const waiting = ready.filter((r) => r.job?.state !== "converting" && !(r.job?.state === "done" && r.job.settings === settings));
   const count = waiting.length || ready.length;
   return (
     <div className="bench">
@@ -30,9 +32,9 @@ export function ConvertPanel({ t, rows, onFiles, onConvert, onRemove, onCancel }
         <DropZone t={t} onFiles={onFiles} />
         <p className="note">{t("rights")}</p>
         <Options t={t} form={form} invalid={parsed.ok ? [] : parsed.invalid} onChange={(change) => setForm((f) => ({ ...f, ...change }))} />
-        {/* kept while converting, so keyboard focus is not lost */}
+        {/* aria-disabled, not disabled: a disabled button drops keyboard focus */}
         {ready.length > 0 && (
-          <Button variant="primary" className="bench__go" disabled={!parsed.ok || !waiting.length} onClick={() => parsed.ok && onConvert(waiting, parsed.options)}>
+          <Button variant="primary" className="bench__go" aria-disabled={!parsed.ok || !waiting.length} onClick={() => parsed.ok && waiting.length && onConvert(waiting, parsed.options)}>
             {count === 1 ? t("convert.one") : t("convert.many", { n: count })}
           </Button>
         )}

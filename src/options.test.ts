@@ -5,6 +5,9 @@ describe("parseTime", () => {
   it("reads seconds, m:ss and h:mm:ss", () => {
     expect([parseTime("90"), parseTime("1:30"), parseTime("1:02:03.5"), parseTime(" 0.25 "), parseTime("90:00")]).toEqual([90, 90, 3723.5, 0.25, 5400]);
   });
+  it("takes a decimal comma, as Vietnamese keyboards type it", () => {
+    expect([parseTime("1,5"), parseTime("1:02,25")]).toEqual([1.5, 62.25]);
+  });
   it("refuses anything else", () => {
     for (const text of ["", "a", "-1", "1:99", "1:60:00", "1:2:3:4", "1:", ":30", "1.5:00", "1e3", "Infinity"]) expect(parseTime(text), text).toBeNull();
   });

@@ -31,20 +31,20 @@ describe("rowsReducer", () => {
 
 describe("rowsReducer: conversion", () => {
   const ready = () => rowsReducer(add(), { type: "probed", id: "a", info: INFO });
-  const converting = () => rowsReducer(ready(), { type: "converting", id: "a" });
+  const converting = () => rowsReducer(ready(), { type: "converting", id: "a", settings: "s" });
   const done = { ok: true, blob: new Blob(), extension: "flac", gainCapped: false, damaged: false } as const;
 
   it("goes from converting through progress to done", () => {
-    expect(converting()[0]!.job).toEqual({ state: "converting", fraction: 0 });
-    expect(rowsReducer(converting(), { type: "progress", id: "a", fraction: 0.4 })[0]!.job).toEqual({ state: "converting", fraction: 0.4 });
-    expect(rowsReducer(converting(), { type: "converted", id: "a", result: done })[0]!.job).toEqual({ state: "done", result: done });
+    expect(converting()[0]!.job).toEqual({ state: "converting", fraction: 0, settings: "s" });
+    expect(rowsReducer(converting(), { type: "progress", id: "a", fraction: 0.4 })[0]!.job).toEqual({ state: "converting", fraction: 0.4, settings: "s" });
+    expect(rowsReducer(converting(), { type: "converted", id: "a", result: done })[0]!.job).toEqual({ state: "done", result: done, settings: "s" });
   });
   it("records a failure, and drops the job on cancel", () => {
     expect(rowsReducer(converting(), { type: "converted", id: "a", result: { ok: false, code: "corrupt" } })[0]!.job).toEqual({ state: "error", code: "corrupt" });
     expect(rowsReducer(converting(), { type: "converted", id: "a", result: { ok: false, code: "cancelled" } })[0]!.job).toBeUndefined();
   });
   it("converts only a ready row, and takes answers only while converting", () => {
-    expect(rowsReducer(add(), { type: "converting", id: "a" })[0]!.job).toBeUndefined();
+    expect(rowsReducer(add(), { type: "converting", id: "a", settings: "s" })[0]!.job).toBeUndefined();
     expect(rowsReducer(ready(), { type: "progress", id: "a", fraction: 0.4 })[0]!.job).toBeUndefined();
     expect(rowsReducer(ready(), { type: "converted", id: "a", result: done })[0]!.job).toBeUndefined();
   });

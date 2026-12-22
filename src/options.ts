@@ -25,7 +25,8 @@ export type TimeField = "trimStart" | "trimEnd" | "fadeIn" | "fadeOut";
 
 /** Seconds from "90", "1:30" or "1:02:03.5"; null for anything else. */
 export function parseTime(text: string): number | null {
-  const parts = text.trim().split(":");
+  // a comma is the decimal mark in Vietnamese, among others
+  const parts = text.trim().replace(",", ".").split(":");
   if (parts.length > 3) return null;
   let seconds = 0;
   for (const [i, part] of parts.entries()) {

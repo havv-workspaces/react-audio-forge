@@ -47,7 +47,7 @@ export default function App() {
 
   const onConvert = (chosen: readonly Row[], options: ConvertOptions) => {
     for (const { id, file } of chosen) {
-      dispatch({ type: "converting", id });
+      dispatch({ type: "converting", id, settings: JSON.stringify(options) });
       void (pool ??= new AudioPool())
         .convert(id, file, options, (fraction) => dispatch({ type: "progress", id, fraction }))
         .then((result) => dispatch({ type: "converted", id, result }));

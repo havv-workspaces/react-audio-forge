@@ -34,6 +34,8 @@ test("converts two files to FLAC", async ({ page }) => {
 
 test("a file that fails part way does so alone", async ({ page }) => {
   await open(page, add("broken.mp3", mp3(8, 100)), add("fine.wav", wav()));
+  // both rows read: the button takes what is ready when pressed
+  await expect(convertButton(page)).toHaveText("Convert 2 files");
   await convertButton(page).click();
   await expect(row(page, "broken.mp3")).toContainText("damaged");
   await expect(row(page, "fine.wav")).toContainText("Done");
@@ -58,7 +60,7 @@ test("trims to the times given", async ({ page }) => {
 test("does not convert with a time it cannot read", async ({ page }) => {
   await open(page, add("tone.wav", wav()));
   await page.getByLabel("Start at").fill("soon");
-  await expect(convertButton(page)).toBeDisabled();
+  await expect(convertButton(page)).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByLabel("Start at")).toHaveAttribute("aria-invalid", "true");
 });
 
@@ -86,4 +88,60 @@ test("the whole flow works from the keyboard", async ({ page }) => {
   await tabTo("Download tone.flac");
   const [d] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
   expect(d.suggestedFilename()).toBe("tone.flac");
+});
+
+/** A worker that reads files but never finishes a conversion, so a row stays busy. */
+async function stallConversions(page: Page) {
+  await page.addInitScript(() => {
+    window.Worker = class extends EventTarget {
+      postMessage(m: { id: number; kind: string }) {
+        const info = { container: "wav", codec: "pcm", sampleRate: 44100, channels: 2, durationSec: 1, external: false };
+        if (m.kind === "probe") setTimeout(() => this.dispatchEvent(new MessageEvent("message", { data: { id: m.id, kind: "probe", ok: true, info } })));
+      }
+      terminate() {}
+    } as unknown as typeof Worker;
+  });
+}
+
+test("a long name leaves the buttons on screen while converting", async ({ page }) => {
+  const name = `${"a very long recording name ".repeat(4)}.wav`;
+  await stallConversions(page);
+  await open(page, add(name, wav()));
+  await convertButton(page).click();
+  const width = page.viewportSize()!.width;
+  for (const button of [`Cancel ${name}`, `Remove ${name}`]) {
+    const box = (await page.getByRole("button", { name: button }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+});
+
+test("keyboard focus stays put on Convert and after Cancel", async ({ page }) => {
+  await stallConversions(page);
+  await open(page, add("tone.wav", wav()));
+  await convertButton(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(row(page, "tone.wav")).toContainText("Converting");
+  await expect(convertButton(page)).toBeFocused();
+  await expect(convertButton(page)).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("button", { name: "Cancel tone.wav" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Remove tone.wav" })).toBeFocused();
+});
+
+test("adding a file does not redo finished ones, but new options do", async ({ page }) => {
+  await open(page, add("one.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "one.wav")).toContainText("Done");
+  await page.getByTestId("file-input").setInputFiles([add("two.wav", wav())]);
+  await expect(convertButton(page)).toHaveText("Convert 1 file");
+  await convertButton(page).click();
+  await expect(row(page, "two.wav")).toContainText("Done");
+  await expect(convertButton(page)).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await expect(convertButton(page)).toHaveText("Convert 2 files");
+});
+
+test("phones get a keyboard that can type m:ss", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await expect(page.getByLabel("Start at")).not.toHaveAttribute("inputmode", /decimal|numeric/);
 });
