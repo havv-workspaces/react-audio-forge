@@ -25,11 +25,12 @@ export interface MeterStage extends Stage {
   push(pcm: Float32Array): void;
   finish(target: number | null): { frames: number; gainDb: number; capped: boolean };
 }
+export type Ends = [header: Uint8Array, tail: Uint8Array, replaced?: number];
 /** The Opus stage answers later: the browser's encoder is asynchronous. */
 export interface EncoderStage extends Stage {
   push(pcm: Float32Array): Uint8Array | Promise<Uint8Array>;
-  /** `[header, tail]`. */
-  finish(): [Uint8Array, Uint8Array] | Promise<[Uint8Array, Uint8Array]>;
+  /** `[header, tail]`, and how many bytes at the start of what `push` gave the header takes the place of. */
+  finish(): Ends | Promise<Ends>;
 }
 export interface PipelineDeps {
   openSource(file: File): SourceStage | Promise<SourceStage>;
@@ -52,9 +53,10 @@ class Output {
     if (this.held >= FOLD_BYTES) this.fold();
   }
 
-  file([header, tail]: [Uint8Array, Uint8Array]): Blob {
+  file([header, tail, replaced = 0]: Ends): Blob {
     this.fold();
-    return new Blob([header as BlobPart, ...this.blobs, tail as BlobPart]);
+    const body = new Blob([...this.blobs, tail as BlobPart]);
+    return new Blob([header as BlobPart, body.slice(replaced)]);
   }
 
   private fold(): void {

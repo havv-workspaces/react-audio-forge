@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convert, type PipelineDeps } from "./pipeline";
+import { convert, type EncoderStage, type PipelineDeps } from "./pipeline";
 import type { ConvertOptions, ProcessorOptions } from "./types";
 
 const OPTIONS: ConvertOptions = { format: "flac", bits: 16, bitrate: 128, sampleRate: null, channels: null, trimStart: 0, trimEnd: null, fadeIn: 0, fadeOut: 0, loudness: null };
@@ -105,6 +105,14 @@ describe("convert", () => {
     expect(log.processors[0]).toMatchObject({ sampleRate: 48_000 });
     expect(log.encoders).toEqual([["opus", 44_100, 1, 16, 96]]);
     expect(log.live).toBe(0);
+  });
+
+  it("writes the header over the bytes it replaces", async () => {
+    const { deps } = fakes();
+    const whole = deps.encoder;
+    deps.encoder = (...args) => ({ ...(whole(...args) as EncoderStage), finish: () => [bytes("HEAD"), bytes("TAIL"), 3] });
+    const result = await convert(new File(["x"], "a.wav"), OPTIONS, deps, () => {});
+    expect(result.ok && (await result.blob.text())).toBe("HEAD[2][9]TAIL");
   });
 
   it("refuses a file over 1 GB without opening it", async () => {
