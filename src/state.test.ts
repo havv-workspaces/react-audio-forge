@@ -67,3 +67,30 @@ describe("rowsReducer: download names", () => {
     expect(names(rowsReducer(rows, { type: "remove", id: "b" }))).toEqual(["name (2).flac"]);
   });
 });
+
+describe("rowsReducer: converting again", () => {
+  const first = { ok: true, blob: new Blob(), extension: "flac", gainCapped: false, damaged: false } as const;
+  const again = () => {
+    let rows = rowsReducer(add(), { type: "probed", id: "a", info: INFO });
+    rows = rowsReducer(rows, { type: "converting", id: "a", settings: "s" });
+    rows = rowsReducer(rows, { type: "converted", id: "a", result: first });
+    return rowsReducer(rows, { type: "converting", id: "a", settings: "t" });
+  };
+  const kept = { state: "done", result: first, settings: "s", name: "a.flac" };
+  const fail = (rows: Row[], code: "cancelled" | "bad_options") => rowsReducer(rows, { type: "converted", id: "a", result: { ok: false, code } });
+
+  it("brings the earlier result back on cancel", () => {
+    const rows = rowsReducer(again(), { type: "progress", id: "a", fraction: 0.5 });
+    expect(fail(rows, "cancelled")[0]!.job).toEqual(kept);
+  });
+  it("keeps the earlier result next to a failure, and through another attempt", () => {
+    const failed = fail(again(), "bad_options");
+    expect(failed[0]!.job).toEqual({ state: "error", code: "bad_options", kept });
+    const retried = rowsReducer(failed, { type: "converting", id: "a", settings: "u" });
+    expect(fail(retried, "cancelled")[0]!.job).toEqual(kept);
+  });
+  it("replaces it with the new result, under the same name", () => {
+    const rows = rowsReducer(again(), { type: "converted", id: "a", result: first });
+    expect(rows[0]!.job).toEqual({ ...kept, settings: "t" });
+  });
+});

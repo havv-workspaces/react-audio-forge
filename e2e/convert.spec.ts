@@ -251,3 +251,13 @@ for (const [extension, mimeType] of [
     expect(Math.abs(ours - frames)).toBeLessThanOrEqual(1920);
   });
 }
+
+test("a second attempt that fails leaves the earlier result to download", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "tone.wav")).toContainText("Done");
+  await page.getByLabel("Start at").fill("9:00");
+  await convertButton(page).click();
+  await expect(row(page, "tone.wav")).toContainText("These options do not fit this file");
+  expect((await download(page, "tone.flac")).bytes.subarray(0, 4).toString()).toBe("fLaC");
+});

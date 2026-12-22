@@ -2,7 +2,7 @@ import { Button, Card, IconButton, saveBlob } from "@workspaces/shared";
 import { Download, X } from "lucide-react";
 import { bytes, describeInfo } from "../format";
 import type { Translate } from "../i18n";
-import type { Row } from "../state";
+import { resultOf, type Row } from "../state";
 
 interface Props {
   t: Translate;
@@ -14,7 +14,7 @@ interface Props {
 export function JobRow({ t, row, onRemove, onCancel }: Props) {
   const { job, file } = row;
   const name = file.name;
-  const output = job?.state === "done" ? job.name : null;
+  const shown = job?.state === "converting" ? undefined : resultOf(job);
   const code = row.status === "error" ? row.code! : job?.state === "error" ? job.code : null;
   return (
     <li>
@@ -33,15 +33,15 @@ export function JobRow({ t, row, onRemove, onCancel }: Props) {
             {row.status === "probing" && <span className="file__detail">{t("row.probing")}</span>}
             {code && <span className="file__detail file__detail--error">{t(`error.${code}`)}</span>}
             {job?.state === "done" && <span className="file__detail">{t("row.done", { size: bytes(job.result.blob.size) })}</span>}
-            {job?.state === "done" && job.result.gainCapped && <span className="file__detail">{t("notice.gainCapped")}</span>}
-            {job?.state === "done" && job.result.damaged && <span className="file__detail file__detail--error">{t("notice.damaged")}</span>}
+            {shown?.result.gainCapped && <span className="file__detail">{t("notice.gainCapped")}</span>}
+            {shown?.result.damaged && <span className="file__detail file__detail--error">{t("notice.damaged")}</span>}
           </span>
         </div>
         <div className="file__actions">
-          {job?.state === "done" && (
-            <Button aria-label={t("row.download", { name: output! })} onClick={() => saveBlob(job.result.blob, output!)}>
+          {shown && (
+            <Button aria-label={t("row.download", { name: shown.name })} onClick={() => saveBlob(shown.result.blob, shown.name)}>
               <Download size={16} aria-hidden="true" />
-              <span aria-hidden="true">{job.result.extension.toUpperCase()}</span>
+              <span aria-hidden="true">{shown.result.extension.toUpperCase()}</span>
             </Button>
           )}
           {job?.state === "converting" && (

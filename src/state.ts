@@ -6,7 +6,12 @@ export const MAX_FILE_BYTES = 1024 ** 3;
 export const MAX_DURATION_SEC = 10_800;
 
 /** `settings` names the options a job was started with: a result stands until they change. */
-export type Job = { state: "converting"; fraction: number; settings: string } | { state: "done"; result: Converted; settings: string; name: string } | { state: "error"; code: ErrorCode };
+export type Done = { state: "done"; result: Converted; settings: string; name: string };
+/** `kept` is the last finished result: it stays until a new one replaces it. */
+export type Job = Done | { state: "converting"; fraction: number; settings: string; kept?: Done } | { state: "error"; code: ErrorCode; kept?: Done };
+
+/** The result a row has, if any: its own, or the one kept from before. */
+export const resultOf = (job: Job | undefined): Done | undefined => (job?.state === "done" ? job : job?.kept);
 
 export interface Row {
   id: string;
@@ -31,7 +36,7 @@ export function rowsReducer(rows: Row[], action: RowAction): Row[] {
   // only a row still waiting takes an answer
   const update = (id: string, change: Partial<Row>) => rows.map((r) => (r.id === id && r.status === "probing" ? { ...r, ...change } : r));
   // only a row still converting takes news of its job
-  const job = (id: string, next: (settings: string) => Job | undefined) => rows.map((r) => (r.id === id && r.job?.state === "converting" ? { ...r, job: next(r.job.settings) } : r));
+  const job = (id: string, next: (from: Extract<Job, { state: "converting" }>) => Job | undefined) => rows.map((r) => (r.id === id && r.job?.state === "converting" ? { ...r, job: next(r.job) } : r));
   switch (action.type) {
     case "add":
       return [
@@ -45,20 +50,20 @@ export function rowsReducer(rows: Row[], action: RowAction): Row[] {
     case "remove":
       return rows.filter((r) => r.id !== action.id);
     case "converting":
-      return rows.map((r) => (r.id === action.id && r.status === "ready" ? { ...r, job: { state: "converting", fraction: 0, settings: action.settings } } : r));
+      return rows.map((r) => (r.id === action.id && r.status === "ready" ? { ...r, job: { state: "converting", fraction: 0, settings: action.settings, kept: resultOf(r.job) } } : r));
     case "progress":
-      return job(action.id, (settings) => ({ state: "converting", fraction: action.fraction, settings }));
+      return job(action.id, (from) => ({ ...from, fraction: action.fraction }));
     case "converted": {
       const { result } = action;
       if (result.ok) {
         const row = rows.find((r) => r.id === action.id);
         if (!row) return rows;
-        // claimed once, so a name already downloaded never changes
-        const taken = new Set(rows.flatMap((r) => (r.job?.state === "done" ? [r.job.name.toLowerCase()] : [])));
+        // claimed once, so a name already downloaded never changes; this row's own earlier name is free to it
+        const taken = new Set(rows.flatMap((r) => (r.id !== action.id && resultOf(r.job) ? [resultOf(r.job)!.name.toLowerCase()] : [])));
         const name = outputName(row.file.name, result.extension, taken);
-        return job(action.id, (settings) => ({ state: "done", result, settings, name }));
+        return job(action.id, ({ settings }) => ({ state: "done", result, settings, name }));
       }
-      return job(action.id, () => (result.code === "cancelled" ? undefined : { state: "error", code: result.code }));
+      return job(action.id, ({ kept }) => (result.code === "cancelled" ? kept : { state: "error", code: result.code, kept }));
     }
   }
 }
