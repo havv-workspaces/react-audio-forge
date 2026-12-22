@@ -261,3 +261,29 @@ test("a second attempt that fails leaves the earlier result to download", async 
   await expect(row(page, "tone.wav")).toContainText("These options do not fit this file");
   expect((await download(page, "tone.flac")).bytes.subarray(0, 4).toString()).toBe("fLaC");
 });
+
+test("pressing Enter twice on Cancel does not remove the earlier result", async ({ page }) => {
+  // the first conversion finishes, later ones never do
+  await page.addInitScript(() => {
+    let conversions = 0;
+    window.Worker = class extends EventTarget {
+      postMessage(m: { id: number; kind: string }) {
+        const info = { container: "wav", codec: "pcm", sampleRate: 44100, channels: 2, durationSec: 1, external: false };
+        const reply = (data: object) => setTimeout(() => this.dispatchEvent(new MessageEvent("message", { data: { id: m.id, kind: m.kind, ok: true, ...data } })));
+        if (m.kind === "probe") reply({ info });
+        else if (!conversions++) reply({ blob: new Blob(["first"]), extension: "flac", gainCapped: false, damaged: false });
+      }
+      terminate() {}
+    } as unknown as typeof Worker;
+  });
+  await open(page, add("tone.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "tone.wav")).toContainText("Done");
+  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await convertButton(page).click();
+  await page.getByRole("button", { name: "Cancel tone.wav" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "tone.wav")).toContainText("Done");
+  expect((await download(page, "tone.flac")).bytes.toString()).toBe("first");
+});

@@ -29,9 +29,8 @@ export function ConvertPanel({ t, rows, onFiles, onConvert, onRemove, onCancel }
   const toast = useToast();
   useEffect(() => void opusSupported().then(setOpus), []);
 
-  // a row being converted again is left out until it has settled
   const done = rows.flatMap((r) => {
-    const kept = r.job?.state === "converting" ? undefined : resultOf(r.job);
+    const kept = resultOf(r.job);
     return kept ? [{ name: kept.name, blob: kept.result.blob }] : [];
   });
   const downloadAll = async () => {

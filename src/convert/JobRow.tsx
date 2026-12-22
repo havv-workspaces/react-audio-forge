@@ -14,7 +14,8 @@ interface Props {
 export function JobRow({ t, row, onRemove, onCancel }: Props) {
   const { job, file } = row;
   const name = file.name;
-  const shown = job?.state === "converting" ? undefined : resultOf(job);
+  // also while converting again: the earlier result stays until a new one replaces it
+  const shown = resultOf(job);
   const code = row.status === "error" ? row.code! : job?.state === "error" ? job.code : null;
   return (
     <li>
@@ -48,8 +49,10 @@ export function JobRow({ t, row, onRemove, onCancel }: Props) {
             <Button
               aria-label={t("row.cancel", { name })}
               onClick={(e) => {
-                // this button is about to go: leave the focus on the one that stays
-                (e.currentTarget.parentElement?.lastElementChild as HTMLElement | null)?.focus();
+                // this button is about to go: leave the focus on one that stays, the download if there is one,
+                // so that a second Enter does not remove the row and its result
+                const { parentElement: actions } = e.currentTarget;
+                ((shown ? actions?.firstElementChild : actions?.lastElementChild) as HTMLElement | null)?.focus();
                 onCancel(row.id);
               }}
             >
