@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startBackend } from "./backend";
 import type { InferReply, InferRequest } from "./types";
 
@@ -6,7 +6,7 @@ class FakeWorker {
   sent: InferRequest[] = [];
   terminated = false;
   onmessage: ((e: { data: InferReply }) => void) | null = null;
-  onerror: (() => void) | null = null;
+  onerror: ((e?: { preventDefault(): void }) => void) | null = null;
   postMessage(m: InferRequest, transfer?: unknown[]) {
     expect(transfer).toBeUndefined(); // the engine needs the mix again if the GPU fails
     this.sent.push(m);
@@ -75,6 +75,14 @@ describe("startBackend", () => {
     late.worker.onerror!();
     await expect(out).rejects.toThrow("stems_failed");
     await expect(b.infer(mix)).rejects.toThrow("stems_failed");
+  });
+
+  it("keeps a worker's uncaught error to itself: unhandled it would reach the page and end the whole split", async () => {
+    const { worker, backend } = start();
+    const event = { preventDefault: vi.fn() };
+    worker.onerror!(event);
+    await expect(backend).rejects.toThrow("stems_failed");
+    expect(event.preventDefault).toHaveBeenCalled();
   });
 
   it("close terminates the worker and ends the segment that was running", async () => {

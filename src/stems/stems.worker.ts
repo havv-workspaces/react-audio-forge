@@ -75,6 +75,7 @@ async function split({ id, mix, count, prefer, allowCpu }: SplitRequest): Promis
       },
       onMode: (now, fell) => {
         mode = now;
+        eta.use(now);
         fellBack ||= fell;
         running();
       },

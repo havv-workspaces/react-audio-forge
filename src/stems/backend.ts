@@ -38,7 +38,11 @@ export function startBackend(worker: Worker, mode: Mode, onProgress: (p: Progres
         pending = null;
       } else onProgress(reply);
     };
-    worker.onerror = worker.onmessageerror = () => end("stems_failed");
+    worker.onerror = worker.onmessageerror = (e: Event) => {
+      // unhandled, a worker's error climbs to the page, which would end the split the CPU could still finish
+      e?.preventDefault();
+      end("stems_failed");
+    };
     send({ type: "start", mode });
   });
 }

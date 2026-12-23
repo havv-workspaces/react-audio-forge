@@ -8,12 +8,16 @@ export class Eta {
   private times: number[] = [];
   private seen = 0;
 
+  /** The device doing the work from now on: what another one took says nothing about it. */
+  use(mode: Mode): void {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.times = [];
+    this.seen = 0;
+  }
+
   add(mode: Mode, ms: number): void {
-    if (mode !== this.mode) {
-      this.mode = mode;
-      this.times = [];
-      this.seen = 0;
-    }
+    this.use(mode);
     // the first GPU segment includes compiling the shaders
     if (this.seen++ === 0 && mode === "gpu") return;
     this.times = [...this.times, ms].slice(-KEPT);
