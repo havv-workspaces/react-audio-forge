@@ -26,7 +26,9 @@ export function floatHeader(frames: number): Uint8Array {
 
 /** Frames of a mix decoded by the converter. Any other layout is refused: the samples are read at byte 44. */
 export async function mixFrames(mix: Blob): Promise<number> {
-  const head = await mix.slice(36, 40).text();
-  if (mix.size < HEADER || head !== "data") throw new Error("stems_failed");
+  // bytes 20 to 40: the sample format, channels, rate and the start of the data
+  const head = new Uint8Array(await mix.slice(20, 40).arrayBuffer());
+  const expected = floatHeader(0);
+  if (mix.size < HEADER || head.some((byte, i) => byte !== expected[20 + i])) throw new Error("stems_failed");
   return Math.floor((mix.size - HEADER) / FRAME);
 }

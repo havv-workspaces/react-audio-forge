@@ -22,5 +22,10 @@ describe("mixFrames", () => {
     odd[36] = 0x66;
     await expect(mixFrames(new Blob([odd as BlobPart, new Uint8Array(80)]))).rejects.toThrow("stems_failed");
     await expect(mixFrames(new Blob([new Uint8Array(10)]))).rejects.toThrow("stems_failed");
+    // the same 44-byte layout with 16-bit samples: its bytes are not floats
+    const short = floatHeader(10);
+    short[20] = 1;
+    short[34] = 16;
+    await expect(mixFrames(new Blob([short as BlobPart, new Uint8Array(80)]))).rejects.toThrow("stems_failed");
   });
 });
