@@ -30,3 +30,31 @@ export type InferReply =
   | { type: "ready" }
   | { type: "stems"; id: number; data: Float32Array }
   | { type: "failed"; code: StemsError | "no_gpu" };
+
+export type StemsProgress =
+  | { phase: "decoding"; fraction: number }
+  | { phase: "model"; loaded: number; total: number; cached: boolean }
+  | { phase: "waiting" }
+  | { phase: "starting" }
+  | { phase: "running"; done: number; total: number; mode: Mode; fellBack: boolean; etaSec: number | null };
+
+export interface StemFile {
+  name: StemName;
+  file: File;
+  peaks: Float32Array;
+}
+
+/** Page -> stems.worker. `id` names the job's folder; `mix` is the decoded track as floatHeader describes it. */
+export interface SplitRequest {
+  type: "split";
+  id: string;
+  mix: Blob;
+  count: StemCount;
+  prefer: "auto" | "cpu";
+  allowCpu: boolean;
+}
+/** stems.worker -> page. */
+export type SplitReply =
+  | { type: "progress"; progress: StemsProgress }
+  | { type: "done"; mode: Mode; frames: number; clipped: boolean; stems: StemFile[] }
+  | { type: "failed"; code: StemsError };
