@@ -132,6 +132,12 @@ describe("StemsClient", () => {
     expect(s.workers).toHaveLength(0);
   });
 
+  it("says there is no audio when the decoder gets nothing out of the file", async () => {
+    const s = setup({ decode: decoded(0) });
+    await expect(s.split()).resolves.toEqual({ ok: false, code: "no_audio" });
+    expect(s.workers).toHaveLength(0);
+  });
+
   it("refuses when the disk has no room", async () => {
     const s = setup({ free: 1000 });
     await expect(s.split()).resolves.toEqual({ ok: false, code: "no_space" });

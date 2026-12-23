@@ -31,7 +31,8 @@ export function holdJob(locks: LockManager, id: string): () => void {
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   // without a lock the only risk is that another tab's clean-up takes the files
-  void locks.request(jobLock(id), () => held).catch(() => undefined);
+  // (an insecure page has no `navigator.locks` at all)
+  void locks?.request(jobLock(id), () => held).catch(() => undefined);
   return release;
 }
 

@@ -46,6 +46,12 @@ describe("holdJob", () => {
   });
 });
 
+describe("without Web Locks (an insecure page)", () => {
+  it("holds nothing and does not throw", () => {
+    expect(() => holdJob(undefined as unknown as LockManager, "a")()).not.toThrow();
+  });
+});
+
 describe("purgeOrphans", () => {
   it("purge_keeps_the_files_of_another_tab", async () => {
     const dir = new Dir();

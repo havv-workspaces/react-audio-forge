@@ -94,6 +94,7 @@ export class StemsClient {
     if (job.cancelled) return failed("cancelled");
     if (!mix.ok) return failed(mix.code);
     const frames = await mixFrames(mix.blob);
+    if (frames === 0) return failed("no_audio");
     if (frames > MAX_STEMS_SEC * RATE) return failed("too_long");
     if (!(await hasSpace(this.deps.storage, spaceNeeded(frames, opts.count)))) return failed("no_space");
     if (job.cancelled) return failed("cancelled");
