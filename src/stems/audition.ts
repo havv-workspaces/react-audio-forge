@@ -46,15 +46,17 @@ export class Audition {
     this.mixer?.setGains(values);
   }
 
+  pause(): void {
+    if (!this.playing) return;
+    this.wanted = false;
+    this.mixer?.pause();
+    this.onChange?.();
+  }
+
   /** Call from a click: a browser starts an audio context only for one. */
   async toggle(): Promise<void> {
     if (this.disposed) return;
-    if (this.playing) {
-      this.wanted = false;
-      this.mixer?.pause();
-      this.onChange?.();
-      return;
-    }
+    if (this.playing) return this.pause();
     this.wanted = true;
     try {
       if (this.mixer) {
@@ -99,6 +101,8 @@ export class Audition {
       if (this.wanted) await mixer.play();
     } catch (e) {
       this.wanted = false;
+      // the stems went, and their files with them, while they were being read
+      if (this.disposed) return;
       if (!this.mixer) {
         void this.ctx?.close().catch(() => undefined);
         this.ctx = null;

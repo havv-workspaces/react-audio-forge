@@ -89,3 +89,15 @@ describe("Audition", () => {
     expect(made).toHaveLength(1);
   });
 });
+
+it("a file that can no longer be read after dispose is not a failure", async () => {
+  let fail!: (e: Error) => void;
+  const audition = new Audition([new Blob()], 10, {
+    makeContext: () => ({ resume: async () => undefined, close: async () => undefined }) as unknown as AudioContext,
+    load: () => new Promise<AudioBuffer>((_, reject) => (fail = reject)),
+  });
+  const playing = audition.toggle();
+  audition.dispose(); // the stems are deleted with it
+  fail(new Error("NotFoundError"));
+  await expect(playing).resolves.toBeUndefined();
+});

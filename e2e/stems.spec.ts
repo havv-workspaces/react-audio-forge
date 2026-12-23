@@ -279,3 +279,66 @@ test("a pressed Solo stays readable under the pointer in every skin", async ({ p
     await expect(solo).toHaveCSS("background-color", accent);
   }
 });
+
+test("the finished stems are not thrown away by the button that made them", async ({ page, context }) => {
+  await serveModel(context);
+  await openStems(page);
+  await choose(page);
+  await split(page);
+  await expect(splitButton(page)).toHaveAttribute("aria-disabled", "true");
+  await splitButton(page).click({ force: true });
+  await expect(row(page, "Vocals")).toBeVisible();
+  // the other number of stems is another split
+  await page.getByRole("button", { name: "4 stems", exact: true }).click();
+  await expect(splitButton(page)).toHaveAttribute("aria-disabled", "false");
+});
+
+test("the choices are fixed while a split runs", async ({ page, context }) => {
+  await serveModel(context, { stall: 0 });
+  await openStems(page);
+  await choose(page);
+  await splitButton(page).click();
+  await expect(cancel(page)).toBeVisible();
+  await page.getByRole("button", { name: "4 stems", exact: true }).click();
+  await page.getByRole("button", { name: "CPU", exact: true }).click();
+  await expect(page.getByRole("button", { name: "2 stems", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Auto", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(splitButton(page)).toHaveText("Split into 2 stems");
+});
+
+test("leaving the tab pauses the playback", async ({ page, context }) => {
+  await serveModel(context);
+  await openStems(page);
+  await choose(page);
+  await split(page);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Convert audio", exact: true }).click();
+  await page.getByRole("button", { name: "Split stems", exact: true }).click();
+  // well before the ten seconds of the track are over
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 1000 });
+});
+
+test("pressing download again while the file is being written saves it once", async ({ page, context }) => {
+  await serveModel(context);
+  await openStems(page);
+  await choose(page);
+  await split(page);
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  await page.getByRole("button", { name: "Download Vocals" }).evaluate((button: HTMLElement) => {
+    button.click();
+    button.click();
+    button.click();
+  });
+  await expect.poll(() => downloads).toBe(1);
+  await page.waitForTimeout(1000);
+  expect(downloads).toBe(1);
+});
+
+test("the choices are marked with the page's language", async ({ page }) => {
+  await openStems(page);
+  await expect(page.getByRole("button", { name: "2 stems", exact: true })).toHaveAttribute("lang", "en");
+  await page.getByRole("button", { name: "VI", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tự động", exact: true })).toHaveAttribute("lang", "vi");
+});

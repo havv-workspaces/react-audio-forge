@@ -27,7 +27,7 @@ export interface Track {
 // one for the page's life, like the pool: StrictMode's double effects must not make two
 let client: StemsClient | undefined;
 
-export function useStems(t: Translate, telemetry: Telemetry, getPool: () => AudioPool) {
+export function useStems(t: Translate, telemetry: Telemetry, getPool: () => AudioPool, shown: boolean) {
   const [allowCpu] = useState(() => allowsCpu(navigator));
   const stateRef = useRef<StemsState>({ step: "empty" });
   const [state, setState] = useState<StemsState>(stateRef.current);
@@ -43,6 +43,8 @@ export function useStems(t: Translate, telemetry: Telemetry, getPool: () => Audi
   const job = useRef(0);
   const audition = useRef<Audition | null>(null);
   const made = useRef<StemExports | null>(null);
+  /** The stems whose download is being written: another press for one of them is the same request. */
+  const saving = useRef(new Set<string>());
   const toast = useToast();
 
   const stemsClient = () =>
@@ -70,6 +72,11 @@ export function useStems(t: Translate, telemetry: Telemetry, getPool: () => Audi
       .then((root) => purgeOrphans(root, navigator.locks))
       .catch(() => undefined);
   }, []);
+
+  // the other tab has no button to stop the sound with
+  useEffect(() => {
+    if (!shown) audition.current?.pause();
+  }, [shown]);
 
   useEffect(() => {
     if (!playing) return;
@@ -103,6 +110,8 @@ export function useStems(t: Translate, telemetry: Telemetry, getPool: () => Audi
   const split = async () => {
     const from = stateRef.current;
     if (from.step !== "ready" && from.step !== "done") return;
+    // the stems asked for are here already: splitting again would only throw them away first
+    if (from.step === "done" && from.count === count) return;
     const { file, info } = from;
     if (!send({ type: "start", file, count })) return;
     discard();
@@ -162,9 +171,14 @@ export function useStems(t: Translate, telemetry: Telemetry, getPool: () => Audi
   const download = (index: number) => {
     const now = stateRef.current;
     if (now.step !== "done") return;
+    const stem = now.result.stems[index]!;
+    const key = `${job.current}-${stem.name}-${format}`;
+    if (saving.current.has(key)) return;
+    saving.current.add(key);
     void exporter()
-      .get(now.file.name, now.result.stems[index]!, format)
-      .then((got) => saveBlob(got.blob, got.name), exportFailed("stems.exportFailed"));
+      .get(now.file.name, stem, format)
+      .then((got) => saveBlob(got.blob, got.name), exportFailed("stems.exportFailed"))
+      .finally(() => saving.current.delete(key));
   };
   const downloadAll = async () => {
     const now = stateRef.current;
@@ -185,9 +199,10 @@ export function useStems(t: Translate, telemetry: Telemetry, getPool: () => Audi
   return {
     state,
     count,
-    setCount,
+    // fixed while a split runs: the button and the notes describe that split
+    setCount: (next: StemCount) => stateRef.current.step !== "splitting" && setCount(next),
     prefer,
-    setPrefer,
+    setPrefer: (next: "auto" | "cpu") => stateRef.current.step !== "splitting" && setPrefer(next),
     allowCpu,
     format,
     setFormat,

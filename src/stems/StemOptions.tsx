@@ -1,15 +1,17 @@
 import { Button, Segmented } from "@workspaces/shared";
 import { bytes } from "../format";
-import type { Translate } from "../i18n";
+import type { Lang, Translate } from "../i18n";
 import { MODEL } from "./types";
 import type { Stems } from "./useStems";
 import { phaseText, stemsErrorText } from "./view";
 
 /** How to split, the button that does it, and what went wrong. Always on the tab, with or without a song. */
-export function StemOptions({ t, stems }: { t: Translate; stems: Stems }) {
+export function StemOptions({ t, lang, stems }: { t: Translate; lang: Lang; stems: Stems }) {
   const { state, count, allowCpu } = stems;
   const code = (state.step === "empty" || state.step === "ready") && state.error !== "cancelled" ? state.error : undefined;
   const splitting = state.step === "splitting";
+  // nothing to do: these stems are already here
+  const made = state.step === "done" && state.count === count;
   // said once per phase, not for every percent
   const announced = splitting ? `${phaseText(t, state.progress)}${stems.fellBack ? ` ${t("stems.fellBack")}` : ""}` : state.step === "done" ? t("stems.ready") : "";
   return (
@@ -21,8 +23,8 @@ export function StemOptions({ t, stems }: { t: Translate; stems: Stems }) {
           value={String(count)}
           onChange={(v) => stems.setCount(v === "4" ? 4 : 2)}
           items={[
-            { value: "2", label: t("stems.countItem", { n: 2 }) },
-            { value: "4", label: t("stems.countItem", { n: 4 }) },
+            { value: "2", label: t("stems.countItem", { n: 2 }), lang },
+            { value: "4", label: t("stems.countItem", { n: 4 }), lang },
           ]}
         />
       </div>
@@ -35,15 +37,15 @@ export function StemOptions({ t, stems }: { t: Translate; stems: Stems }) {
             value={stems.prefer}
             onChange={stems.setPrefer}
             items={[
-              { value: "auto", label: t("stems.auto") },
-              { value: "cpu", label: "CPU" },
+              { value: "auto", label: t("stems.auto"), lang },
+              { value: "cpu", label: "CPU", lang: "en" },
             ]}
           />
         </div>
       )}
       {(state.step === "ready" || state.step === "splitting" || state.step === "done") && (
         // aria-disabled, not disabled: a disabled button drops keyboard focus
-        <Button variant="primary" className="stemopts__go" aria-disabled={splitting} onClick={() => void stems.split()}>
+        <Button variant="primary" className="stemopts__go" aria-disabled={splitting || made} onClick={() => void stems.split()}>
           {t("stems.split", { n: count })}
         </Button>
       )}

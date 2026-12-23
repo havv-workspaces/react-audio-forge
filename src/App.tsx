@@ -88,7 +88,7 @@ export default function App() {
   };
 
   const convert = useConvert(rows, t);
-  const stems = useStems(t, telemetry, getPool);
+  const stems = useStems(t, telemetry, getPool, tab === "stems");
   // one song at a time
   const onSongs = (files: File[]) => {
     if (files.length > 1) toast.show(t("stems.oneAtATime"));
@@ -171,7 +171,7 @@ export default function App() {
           }
           stems={{
             track: song.step === "empty" ? null : { name: song.file.name, detail: song.step === "probing" ? t("row.probing") : describeInfo(t, song.info) },
-            controls: <StemOptions t={t} stems={stems} />,
+            controls: <StemOptions t={t} lang={lang} stems={stems} />,
             work: song.step === "splitting" || song.step === "done" ? <StemWork t={t} stems={stems} opus={convert.opus} /> : null,
           }}
         />

@@ -249,7 +249,7 @@ const vi: Record<Key, string> = {
   "stems.playFailed": "Không phát được các phần tách.",
   "stems.solo": "Solo",
   "stems.mute": "Tắt tiếng",
-  "stems.soloOne": "Chỉ nghe {name}",
+  "stems.soloOne": "Solo {name}",
   "stems.muteOne": "Tắt tiếng {name}",
   "stems.save": "Tải",
   "stems.format": "Tải dạng",
