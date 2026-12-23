@@ -25,3 +25,14 @@ export function mp3(good: number, bad = 0): Buffer {
   broken.fill(0xff, 4, 36);
   return Buffer.concat([...Array<Buffer>(good).fill(frame), ...Array<Buffer>(bad).fill(broken)]);
 }
+
+/** A 16-bit stereo WAV of a 441 Hz sine at half scale: whole cycles, so its mean is zero. */
+export function tone(seconds: number, rate = 44100): Buffer {
+  const b = wav(seconds, rate);
+  for (let i = 0; i < (b.length - 44) / 4; i++) {
+    const sample = Math.round(Math.sin((2 * Math.PI * 441 * i) / rate) * 16384);
+    b.writeInt16LE(sample, 44 + i * 4);
+    b.writeInt16LE(sample, 46 + i * 4);
+  }
+  return b;
+}

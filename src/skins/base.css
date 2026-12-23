@@ -221,6 +221,193 @@
   display: none;
 }
 
+/* Split stems */
+.stemopts,
+.stemresult {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stemopts .hint {
+  margin: 0;
+}
+
+.stemopts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stemopts__label {
+  min-width: 90px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.stemopts__go {
+  min-height: 52px;
+  font-weight: 800;
+}
+
+.stemopts__go[aria-disabled="true"],
+.stemexport__zip[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* read out, not shown; it takes no room in a flex column */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stemjob {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.stemjob__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.stemjob__phase {
+  font-weight: 800;
+}
+
+.stemjob__mode {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.stemjob__eta {
+  white-space: nowrap;
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.stemjob progress {
+  width: 100%;
+  accent-color: var(--ember);
+}
+
+.stemjob .hint {
+  margin: 0;
+}
+
+.stemresult > .hint {
+  margin: 0;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.transport__play {
+  min-width: 96px;
+}
+
+.transport__seek {
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: var(--tap);
+  accent-color: var(--accent);
+}
+
+.transport__time {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stemlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+}
+
+.stem[data-stem="vocals"] {
+  --stem: #c2497a;
+}
+
+.stem[data-stem="drums"] {
+  --stem: #b07a14;
+}
+
+.stem[data-stem="bass"] {
+  --stem: #2f8f7a;
+}
+
+.stem[data-stem="instrumental"],
+.stem[data-stem="other"] {
+  --stem: #6e7786;
+}
+
+.stem__name {
+  width: 112px;
+  font-weight: 800;
+}
+
+.stem__wave {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 36px;
+  fill: var(--stem);
+}
+
+.stem__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* above the shared button's hover, which would put the pressed ink on the hover paper */
+.stem .stem__actions .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.stemexport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
 /* a class that sets display would otherwise beat the attribute */
 [hidden] {
   display: none !important;

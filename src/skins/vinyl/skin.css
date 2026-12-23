@@ -85,6 +85,59 @@
   text-align: center;
 }
 
+.vy__track {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.vy .stemopts,
+.vy .stemjob {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+/* under the stems the format is a row of small buttons, not the four cards */
+.vy .stemexport .format {
+  align-self: auto;
+}
+
+.vy .stemexport .format__title {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+.vy .stemexport .format__list {
+  display: flex;
+}
+
+.vy .stemexport .format__item {
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-width: 1px;
+}
+
+.vy .stemexport .format__item[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.vy .stemexport .format__name {
+  font-size: 0.875rem;
+}
+
+.vy .stemexport .format__note {
+  display: none;
+}
+
 /* the record */
 .record {
   position: relative;
@@ -271,6 +324,25 @@
   min-height: 52px;
   font-size: 1.0625rem;
   font-weight: 800;
+}
+
+/* the stem rows want the width: the deck gives some up, as in the mockup */
+@media (min-width: 900px) {
+  .vy[data-tab="stems"] {
+    gap: 40px;
+  }
+
+  .vy[data-tab="stems"] .vy__deck {
+    flex: 1 1 300px;
+  }
+
+  .vy[data-tab="stems"] .vy__work {
+    flex: 2 1 540px;
+  }
+}
+
+.vy .stem__name {
+  width: 100px;
 }
 
 @media (max-width: 899px) {

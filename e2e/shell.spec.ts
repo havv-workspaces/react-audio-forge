@@ -16,7 +16,7 @@ test("shell: header, tool switcher, tabs, notice; same origin only", async ({ pa
   await expect(page.getByText("Only process audio you have the right to use")).toBeVisible();
 
   await page.getByRole("button", { name: "Split stems" }).click();
-  await expect(page.getByText("Coming soon")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Split into" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Drop files/ })).toBeHidden();
   await expect(page.getByRole("radiogroup", { name: "Convert all to" })).toBeHidden();
 
@@ -77,7 +77,7 @@ test("opens again while offline", async ({ page, context }) => {
   }
 });
 
-test("a file dropped on the stems tab stays in the app", async ({ page }) => {
+test("a file dropped on the stems tab stays in the app and on that tab", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Split stems" }).click();
   // a cancelled drop event is what keeps the browser from opening the file
@@ -87,6 +87,9 @@ test("a file dropped on the stems tab stays in the app", async ({ page }) => {
     return !window.dispatchEvent(new DragEvent("drop", { dataTransfer: data, cancelable: true }));
   });
   expect(cancelled).toBe(true);
-  await expect(page.getByRole("button", { name: "Convert audio" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("listitem")).toContainText("late.wav");
+  // not a song it can read: it says so here
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Split stems" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Convert audio" }).click();
+  await expect(page.getByRole("region", { name: "Files", exact: true })).toHaveCount(0);
 });

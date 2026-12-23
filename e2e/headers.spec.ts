@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { wav } from "./fixtures";
+import { tone, wav } from "./fixtures";
+import { modelFiles, stemsFixture } from "./onnx-fixture";
 
 // `vite preview` sends none of public/_headers: these run against `wrangler dev` (PLAYWRIGHT_BASE_URL), as in CI.
 test.skip(!process.env.PLAYWRIGHT_BASE_URL?.trim(), "needs a server that applies public/_headers");
@@ -50,4 +51,32 @@ test("workers, wasm and the offline shell run under the policy, and it opens aga
   await page.goto("/index.html");
   await expect(page.getByRole("button", { name: "Convert audio" })).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test.describe("splitting under the policy", () => {
+  // the service worker would answer (and hide) the model's requests
+  test.use({ serviceWorkers: "block" });
+
+  test("splits a song with no violation, cross-origin isolated", async ({ page, context, browserName }) => {
+    const model = modelFiles("htdemucs", stemsFixture());
+    await context.route(/\/models\//, (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith("manifest.json")) return route.fulfill({ contentType: "application/json", body: model.manifest });
+      return route.fulfill({ contentType: "application/octet-stream", body: Buffer.from(model.parts[0]!.body) });
+    });
+    const problems: string[] = [];
+    page.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/api/events") && problems.push(m.text()));
+    page.on("pageerror", (e) => problems.push(e.message));
+    await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`)));
+    await page.goto("/");
+    test.skip(browserName !== "chromium" && !(await page.evaluate(() => navigator.storage.getDirectory().then(() => true, () => false))), "no origin private file system");
+    expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+    await page.getByRole("button", { name: "Split stems", exact: true }).click();
+    await page.getByTestId("stems-input").setInputFiles({ name: "song.wav", mimeType: "audio/wav", buffer: tone(10) });
+    await page.getByRole("button", { name: /^Split into \d stems$/ }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Vocals" })).toBeVisible({ timeout: 60_000 });
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
 });

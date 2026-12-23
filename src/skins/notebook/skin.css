@@ -129,6 +129,24 @@
   background: var(--field);
 }
 
+.nb .drop__title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.nb .drop__hint {
+  text-align: center;
+}
+
+.nb .stemjob,
+.nb .stem {
+  box-shadow: 4px 4px 0 #c9c4b6;
+}
+
+.nb .stemlist {
+  gap: 12px;
+}
+
 .nb .files {
   gap: 12px;
 }

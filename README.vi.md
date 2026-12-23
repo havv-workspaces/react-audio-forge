@@ -4,9 +4,11 @@
 
 Ứng dụng web của audio-forge: công cụ âm thanh chạy trong trình duyệt; tệp không rời khỏi máy.
 
-Thứ duy nhất được gửi là bộ đếm ẩn danh cho mỗi lần chuyển đổi xong hoặc lỗi: định dạng nguồn, định dạng đích và thành công hay không. Không có tên, dung lượng hay nội dung tệp; không gửi gì khi bật Do Not Track hoặc Global Privacy Control. Lần chuyển đổi bị huỷ không được đếm.
+Thứ duy nhất được gửi là bộ đếm ẩn danh cho mỗi lần chuyển đổi hoặc tách xong hay lỗi: định dạng nguồn, định dạng đích (hoặc `stems2`/`stems4`) và thành công hay không. Không có tên, dung lượng hay nội dung tệp; không gửi gì khi bật Do Not Track hoặc Global Privacy Control. Lần bị huỷ không được đếm.
 
-Trạng thái: mới bắt đầu. Đã chuyển đổi sang WAV, FLAC, Opus và MP3; chưa tách giọng.
+Trạng thái: mới bắt đầu. Đã chuyển đổi sang WAV, FLAC, Opus và MP3, và tách một bài hát thành 2 phần (giọng hát, nhạc nền) hoặc 4 phần (giọng hát, trống, bass, phần còn lại).
+
+Việc tách chạy HTDemucs (MIT) bằng ONNX Runtime ngay trong trình duyệt, trên GPU (WebGPU) hoặc, trên máy tính, bằng CPU. Lần tách đầu tải mô hình (khoảng 153 MB) từ chính trang này và giữ trên máy. Mỗi lần một bài, dài tối đa 20 phút; tới 10 phút thì còn nghe thử được tại chỗ với solo và tắt tiếng. Về mô hình: [docs/models.md](docs/models.md).
 
 Có ba giao diện đổi qua lại (Đĩa than, Tai nghe, Sổ tay), cùng một bộ điều khiển: mã nằm trong `src/skins/`, mỗi giao diện một thư mục. Đổi giao diện vẫn giữ các tệp, tuỳ chọn và việc đang chuyển đổi. Font và hình được tự host.
 

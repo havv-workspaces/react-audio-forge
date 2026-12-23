@@ -166,6 +166,46 @@
   text-align: center;
 }
 
+.hp__track {
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.hp .stemopts {
+  align-items: center;
+  align-self: stretch;
+}
+
+.hp .stemopts__row {
+  justify-content: center;
+}
+
+.hp .stemopts__go {
+  align-self: center;
+  padding: 0 32px;
+}
+
+.hp .stemopts .hint {
+  text-align: center;
+}
+
+.hp__stems {
+  width: 100%;
+  margin-top: 28px;
+}
+
+.hp .stemjob,
+.hp .stem {
+  border: 2px solid #dde1e8;
+}
+
+.hp .stem__actions .btn {
+  border: 1px solid var(--border);
+}
+
 /* the files under the card */
 .hp__below {
   display: flex;

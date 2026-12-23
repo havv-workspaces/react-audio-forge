@@ -10,7 +10,7 @@ export interface FrameProps {
   t: Translate;
   tab: "convert" | "stems";
   tabs: ReactNode;
-  /** `busy`: a file is being converted. */
+  /** For the tab shown: `open` asks for its files. `busy`: a file is being converted or a song split. */
   drop: { open(): void; dragging: boolean; busy: boolean };
   /** The format radios, with the reason when Opus is missing. */
   format: ReactNode;
@@ -23,5 +23,12 @@ export interface FrameProps {
   actions: ReactNode | null;
   /** null until a file is added. */
   files: ReactNode | null;
-  stems: ReactNode;
+  stems: {
+    /** The chosen song; null before one is. */
+    track: { name: string; detail: string } | null;
+    /** How to split, the split button and any error. */
+    controls: ReactNode;
+    /** The running split or its stems; null before the first split. */
+    work: ReactNode | null;
+  };
 }
