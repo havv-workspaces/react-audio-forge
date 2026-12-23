@@ -11,12 +11,14 @@ import { Options } from "./convert/Options";
 import { advancedSummary, useConvert } from "./convert/useConvert";
 import { detectLang, makeT, saveLang, type Lang } from "./i18n";
 import { recordConversion, Telemetry } from "./lib/telemetry";
+import { Frame as HeadphonesFrame } from "./skins/headphones/Frame";
 import { Frame as NotebookFrame } from "./skins/notebook/Frame";
 import { Frame as VinylFrame } from "./skins/vinyl/Frame";
 import { migrateSkin, SKIN_COLOURS, SKINS, systemSkin, type Skin } from "./skins/skins";
 import { MAX_FILE_BYTES, rowsReducer, type Row } from "./state";
 
 type Tab = "convert" | "stems";
+const FRAMES = { vinyl: VinylFrame, headphones: HeadphonesFrame, notebook: NotebookFrame } as const;
 const ACCEPT = "audio/*,video/*,.flac,.opus,.ogg,.m4a,.mkv";
 
 // one pool for the page's life (module level: StrictMode's double effects must not close it)
@@ -85,7 +87,7 @@ export default function App() {
   const { dragging } = useFileDrop(onFiles);
   const { form, parsed, waiting, count } = convert;
   const readyToConvert = parsed.ok && waiting.length > 0;
-  const Frame = skin === "vinyl" ? VinylFrame : NotebookFrame;
+  const Frame = FRAMES[skin];
 
   return (
     <div className="app">

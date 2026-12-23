@@ -12,6 +12,7 @@ import App from "./App";
 import "./skins/base.css";
 import "./skins/vinyl/fonts.css";
 import "./skins/vinyl/skin.css";
+import "./skins/headphones/fonts.css";
 import "./skins/headphones/skin.css";
 import "./skins/notebook/skin.css";
 
