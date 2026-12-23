@@ -27,3 +27,20 @@ test("a bad trim time opens the folded options and keeps them open", async ({ pa
   await page.getByText("More options").click();
   await expect(page.getByLabel("Start at")).toBeHidden();
 });
+
+test("on a wide headphones screen Convert is reached before the rows it sits above", async ({ page }) => {
+  await openIn(page, "headphones");
+  await page.getByTestId("file-input").setInputFiles([{ name: "tone.wav", mimeType: "audio/wav", buffer: wav() }]);
+  const convert = page.getByRole("button", { name: /^Convert \d/ });
+  await expect(convert).toBeVisible();
+  await convert.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Remove tone.wav" })).toBeFocused();
+});
+
+test("on headphones the Convert button can be clicked where it sits", async ({ page }) => {
+  await openIn(page, "headphones");
+  await page.getByTestId("file-input").setInputFiles([{ name: "tone.wav", mimeType: "audio/wav", buffer: wav() }]);
+  await page.getByRole("button", { name: /^Convert \d/ }).click();
+  await expect(page.getByRole("listitem")).toContainText("Done");
+});

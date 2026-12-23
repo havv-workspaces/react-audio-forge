@@ -24,8 +24,9 @@ export function Frame({ t, tab, tabs, drop, format, advanced, advancedSummary, a
         <div hidden={tab !== "stems"}>{stems}</div>
       </section>
       <div className="hp__below" hidden={tab !== "convert"}>
-        {files}
+        {/* before the list, so that the Tab order follows the wide layout, where it sits on the heading line */}
         {actions}
+        {files}
       </div>
     </div>
   );
