@@ -165,6 +165,38 @@ describe("Mixer", () => {
     expect(gone.sources).toHaveLength(0);
   });
 
+  it("can play after the context failed to wake", async () => {
+    const m = mixer();
+    m.ctx.resume = async () => Promise.reject(new Error("device"));
+    await expect(m.mixer.play()).rejects.toThrow("device");
+    expect(m.mixer.playing).toBe(false);
+    m.ctx.resume = async () => undefined;
+    await m.mixer.play();
+    expect(m.sources).toHaveLength(2);
+  });
+
+  it("stays at the end when sought there while the context was waking up", async () => {
+    const m = mixer();
+    const ended = vi.fn();
+    m.mixer.onEnd = ended;
+    const playing = m.mixer.play();
+    m.mixer.seek(99);
+    await playing;
+    expect(m.sources).toHaveLength(0);
+    expect(m.mixer.playing).toBe(false);
+    expect(m.mixer.position()).toBe(30);
+    expect(ended).toHaveBeenCalledTimes(1);
+  });
+
+  it("disposes once, however often it is asked to", () => {
+    const m = mixer();
+    const close = vi.fn(async () => undefined);
+    m.ctx.close = close;
+    m.mixer.dispose();
+    m.mixer.dispose();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it("closes the context when disposed", async () => {
     const m = mixer();
     await m.mixer.play();

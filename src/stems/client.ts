@@ -46,13 +46,14 @@ export class StemsClient {
 
   async split(file: File, info: Info, opts: { count: StemCount; prefer: "auto" | "cpu" }, onProgress: (p: StemsProgress) => void): Promise<SplitResult> {
     this.cancel();
-    if (info.durationSec !== null && info.durationSec > MAX_STEMS_SEC) return failed("too_long");
     const job: Job = { id: newJobId(), cancelled: false, worker: null, abort: () => undefined };
     this.job = job;
     this.held.set(job.id, holdJob(this.deps.locks, job.id));
     let result: SplitResult;
     try {
-      result = await this.run(job, file, opts, (p) => void (job.cancelled || onProgress(p)));
+      // one track at a time: the stems of the one before make room for these
+      await Promise.all([...this.held.keys()].filter((id) => id !== job.id).map((id) => this.release(id)));
+      result = await this.run(job, file, info, opts, (p) => void (job.cancelled || onProgress(p)));
     } catch (e) {
       result = failed(e instanceof Error && e.message === "too_long" ? "too_long" : "stems_failed");
     }
@@ -86,7 +87,9 @@ export class StemsClient {
     unlock();
   }
 
-  private async run(job: Job, file: File, opts: { count: StemCount; prefer: "auto" | "cpu" }, onProgress: (p: StemsProgress) => void): Promise<SplitResult> {
+  private async run(job: Job, file: File, info: Info, opts: { count: StemCount; prefer: "auto" | "cpu" }, onProgress: (p: StemsProgress) => void): Promise<SplitResult> {
+    if (job.cancelled) return failed("cancelled");
+    if (info.durationSec !== null && info.durationSec > MAX_STEMS_SEC) return failed("too_long");
     const mix = await this.deps.pool.convert(DECODE_KEY, file, DECODE, (fraction) => onProgress({ phase: "decoding", fraction }));
     if (job.cancelled) return failed("cancelled");
     if (!mix.ok) return failed(mix.code);

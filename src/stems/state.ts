@@ -1,5 +1,7 @@
 // The Split stems tab: one track at a time. Every answer names its file, so one that belongs to a track that was
-// replaced changes nothing.
+// replaced changes nothing. The files of a result that leaves the state (another file, clear) are the caller's to
+// delete with StemsClient.release; a new split releases the one before it itself. Start a split only from a state
+// that takes `start`.
 import type { ErrorCode, Info } from "../audio/types";
 import type { Split, SplitResult, StemsProgress } from "./client";
 import type { StemCount, StemsError } from "./types.ts";

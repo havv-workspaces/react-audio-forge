@@ -38,6 +38,7 @@ export class Mixer {
   private offset = 0;
   private when = 0;
   private wanted = false;
+  private disposed = false;
 
   constructor(
     private readonly ctx: AudioContext,
@@ -63,7 +64,12 @@ export class Mixer {
   async play(): Promise<void> {
     if (this.wanted) return;
     this.wanted = true;
-    await this.ctx.resume();
+    try {
+      await this.ctx.resume();
+    } catch (e) {
+      this.wanted = false;
+      throw e;
+    }
     // paused or disposed while the context was waking up, or started by a second call
     if (!this.wanted || this.sources.length) return;
     if (this.offset >= this.duration) this.offset = 0;
@@ -81,9 +87,10 @@ export class Mixer {
     const running = this.sources.length > 0;
     this.stop();
     this.offset = to;
-    if (!running) return;
-    if (to < this.duration) this.start();
-    else this.finish();
+    // `wanted` without sources: play() is still waking the context up
+    if (!running && !this.wanted) return;
+    if (to >= this.duration) this.finish();
+    else if (running) this.start();
   }
 
   setGains(values: readonly number[]): void {
@@ -91,9 +98,11 @@ export class Mixer {
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.pause();
     this.onEnd = null;
-    void this.ctx.close();
+    void this.ctx.close().catch(() => undefined);
   }
 
   private start(): void {

@@ -92,6 +92,33 @@ describe("StemsClient", () => {
     await vi.waitFor(() => expect(s.locks.held.size).toBe(0));
   });
 
+  it("a new split lets go of the files of the finished one before it", async () => {
+    const s = setup();
+    const first = s.split();
+    (await s.worker()).reply(done);
+    const old = await first;
+    const second = s.split();
+    await vi.waitFor(() => expect(s.workers).toHaveLength(2));
+    const worker = await s.worker();
+    await vi.waitFor(async () => expect(await s.folders()).toEqual([worker.sent[0]!.id]));
+    expect(s.locks.held.size).toBe(1);
+    expect(old.ok && old.id).not.toBe(worker.sent[0]!.id);
+    worker.reply(done);
+    await second;
+  });
+
+  it("cancel while the old files are being deleted starts nothing", async () => {
+    const s = setup();
+    const first = s.split();
+    (await s.worker()).reply(done);
+    await first;
+    const second = s.split();
+    s.client.cancel();
+    await expect(second).resolves.toEqual({ ok: false, code: "cancelled" });
+    expect(s.workers).toHaveLength(1);
+    expect(s.convert).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses a track known to be longer than 20 minutes before decoding", async () => {
     const s = setup();
     await expect(s.split(1201)).resolves.toEqual({ ok: false, code: "too_long" });
