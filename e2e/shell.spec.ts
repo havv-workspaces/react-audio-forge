@@ -70,6 +70,11 @@ test("opens again while offline", async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("button", { name: "Convert audio" })).toBeVisible();
+  // a skin not used before has its fonts from the offline cache: load() rejects if it cannot fetch one
+  for (const [name, family] of [["Vinyl", "Be Vietnam Pro"], ["Headphones", "Nunito Variable"], ["Notebook", "Source Serif 4 Variable"]] as const) {
+    await page.getByRole("radio", { name }).click();
+    expect(await page.evaluate(async (f) => (await document.fonts.load(`700 16px "${f}"`, "Ă a")).length, family)).toBeGreaterThan(0);
+  }
 });
 
 test("a file dropped on the stems tab stays in the app", async ({ page }) => {

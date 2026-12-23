@@ -8,6 +8,8 @@ Thứ duy nhất được gửi là bộ đếm ẩn danh cho mỗi lần chuy�
 
 Trạng thái: mới bắt đầu. Đã chuyển đổi sang WAV, FLAC, Opus và MP3; chưa tách giọng.
 
+Có ba giao diện đổi qua lại (Đĩa than, Tai nghe, Sổ tay), cùng một bộ điều khiển: mã nằm trong `src/skins/`, mỗi giao diện một thư mục. Đổi giao diện vẫn giữ các tệp, tuỳ chọn và việc đang chuyển đổi. Font và hình được tự host.
+
 MP3 do LAME (GNU LGPL) ghi, là tệp wasm riêng chỉ tải khi xuất MP3; xem `public/licenses/lame.txt`.
 
 Cần Node 22.18 trở lên, pnpm 12, thư viện dùng chung riêng tư ở `../../shared`, và repo Rust ở `../../../rust/apps/audio-forge` đã build cả hai phần wasm: gói wasm-pack và `wasm-mp3` (cần wasi-sdk; xem README của nó).

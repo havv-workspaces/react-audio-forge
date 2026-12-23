@@ -8,6 +8,8 @@ The only thing sent is an anonymous counter per finished or failed conversion: s
 
 Status: early. Converts to WAV, FLAC, Opus and MP3; stem splitting is not written yet.
 
+Three looks to switch between (Vinyl, Headphones, Notebook), the same controls in each: they live in `src/skins/`, one folder per look. A change of look keeps the files, the options and any conversion under way. The fonts and pictures are self-hosted.
+
 MP3 is written by LAME (GNU LGPL), a separate wasm file fetched only for MP3; see `public/licenses/lame.txt`.
 
 Needs Node 22.18 or newer, pnpm 12, the private shared library at `../../shared`, and the Rust repo at `../../../rust/apps/audio-forge` with both wasm builds: the wasm-pack package and `wasm-mp3` (needs wasi-sdk; see its README).

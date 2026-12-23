@@ -37,6 +37,12 @@ test("workers, wasm and the offline shell run under the policy, and it opens aga
   await page.getByRole("button", { name: /^Convert \d/ }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "tone.wav" })).toContainText("Done");
 
+  // every skin's own style and fonts, under the same policy
+  for (const name of ["Vinyl", "Headphones", "Notebook"]) {
+    await page.getByRole("radio", { name }).click();
+    await page.evaluate(() => document.fonts.ready);
+  }
+
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("button", { name: "Convert audio" })).toBeVisible();
