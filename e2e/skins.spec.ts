@@ -207,3 +207,11 @@ test("on a phone in the headphones skin Convert is reached after the rows it sit
   await page.keyboard.press("Tab");
   await expect(convertButton(page)).toBeFocused();
 });
+
+test("on a narrow screen vinyl says that the record picks files, and how large they may be", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openIn(page, "vinyl");
+  await expect(page.getByText("Tap the record to choose files · up to 1 GB each")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByText("Tap the record to choose files")).toBeHidden();
+});

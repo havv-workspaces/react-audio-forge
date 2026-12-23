@@ -13,6 +13,8 @@ export function Frame({ t, tab, tabs, drop, format, advanced, advancedSummary, a
             <Mun variant="sleep" />
           </span>
         </button>
+        {/* a narrow screen has no room for the hint below the title: say what the record is for */}
+        <p className="vy__tap">{t("vinyl.tap")}</p>
         <h1 className="hero__title">{drop.dragging ? t("drop.active") : t("vinyl.title")}</h1>
         <p className="vy__hint">{t("vinyl.hint")}</p>
       </section>
