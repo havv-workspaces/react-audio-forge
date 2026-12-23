@@ -1,0 +1,554 @@
+.app {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.brand {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.brand__mark {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+}
+
+/* the sleeping cat is drawn on white: give it its own disc */
+.brand__mark.mun--sleep {
+  border-radius: 50%;
+  background: #f3f1ed;
+}
+
+.brand__mark.mun--headphones {
+  width: 52px;
+}
+
+:root[data-theme="notebook"] .brand__mark.mun--sleep {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-card);
+  background: #fff;
+}
+
+/* the skins are told apart by name: on a phone the names stay and the icons go, and the switch gets its own line */
+@media (max-width: 640px) {
+  .appheader__controls {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .skinswitch .themeswitch__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .skinswitch .themeswitch__btn > svg {
+    display: none;
+  }
+}
+
+.hero__title {
+  margin: 28px 0 20px;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  text-align: center;
+}
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 40px 16px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.drop[data-dragging="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.drop__title {
+  font-weight: 600;
+}
+
+.drop__hint,
+.note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.note {
+  text-align: center;
+}
+
+.files {
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  /* a row's buttons go to a line of their own before they squeeze the name */
+  flex-wrap: wrap;
+}
+
+.file__actions {
+  margin-left: auto;
+}
+
+.file__text {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file__detail {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.file__detail--error {
+  color: var(--danger);
+}
+
+.file__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 899px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bench__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bench__side .note {
+  margin: 0;
+}
+
+.results__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.results__count {
+  font-weight: 700;
+}
+
+.results .files {
+  margin: 0;
+}
+
+.format {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.format__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.format__item {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: 600 0.875rem var(--font);
+  cursor: pointer;
+}
+
+.format__item[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* only the vinyl cards have room for the captions; screen readers get them as descriptions */
+.format__note {
+  display: none;
+}
+
+/* Split stems */
+.stemopts,
+.stemresult {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stemopts .hint {
+  margin: 0;
+}
+
+.stemopts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stemopts__label {
+  min-width: 90px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.stemopts__go {
+  min-height: 52px;
+  font-weight: 800;
+}
+
+.stemopts__go[aria-disabled="true"],
+.stemexport__zip[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* read out, not shown; it takes no room in a flex column */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stemjob {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.stemjob__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.stemjob__phase {
+  font-weight: 800;
+}
+
+.stemjob__mode {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.stemjob__eta {
+  white-space: nowrap;
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.stemjob progress {
+  width: 100%;
+  accent-color: var(--ember);
+}
+
+.stemjob .hint {
+  margin: 0;
+}
+
+.stemresult > .hint {
+  margin: 0;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.transport__play {
+  min-width: 96px;
+}
+
+.transport__seek {
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: var(--tap);
+  accent-color: var(--accent);
+}
+
+.transport__time {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stemlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+}
+
+.stem[data-stem="vocals"] {
+  --stem: #c2497a;
+}
+
+.stem[data-stem="drums"] {
+  --stem: #b07a14;
+}
+
+.stem[data-stem="bass"] {
+  --stem: #2f8f7a;
+}
+
+.stem[data-stem="instrumental"],
+.stem[data-stem="other"] {
+  --stem: #6e7786;
+}
+
+.stem__name {
+  width: 112px;
+  font-weight: 800;
+}
+
+.stem__wave {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 36px;
+  fill: var(--stem);
+}
+
+.stem__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* above the shared button's hover, which would put the pressed ink on the hover paper */
+.stem .stem__actions .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.stemexport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* a class that sets display would otherwise beat the attribute */
+[hidden] {
+  display: none !important;
+}
+
+.options,
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.options {
+  padding: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.field select,
+.field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.hint--error {
+  color: var(--danger);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.file__status,
+.file__progress {
+  display: flex;
+  flex-direction: column;
+}
+
+.file__progress progress {
+  width: 100%;
+  max-width: 280px;
+  accent-color: var(--ember);
+}
+
+.file__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.bench__go[aria-disabled="true"],
+.results__zip[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bench__results {
+  display: flex;
+  flex-direction: column;
+}
+
+.field select:disabled {
+  opacity: 0.6;
+}
+
+footer.note {
+  margin-top: 28px;
+}
+
+.note a {
+  color: inherit;
+}
+
+/* options folded away (vinyl, headphones) */
+.more {
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.more__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 6px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.more__summary::-webkit-details-marker {
+  display: none;
+}
+
+.more__summary > span:first-child::after {
+  content: " \25B8";
+}
+
+.more[open] .more__summary > span:first-child::after {
+  content: " \25BE";
+}
+
+.more__values {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.more .advanced {
+  padding: 4px 16px 16px;
+}

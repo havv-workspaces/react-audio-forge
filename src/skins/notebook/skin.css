@@ -1,0 +1,178 @@
+/* Notebook: paper, ink and orange, the same colours as image-forge's notebook. */
+:root[data-theme="notebook"] {
+  color-scheme: light;
+  --bg: #f3f2ee;
+  --bg-soft: #e9e7df;
+  --card: #fbfaf6;
+  --card-hover: #f3f2ee;
+  --field: #ffffff;
+  --border: #c9c5b6;
+  --border-strong: #6b665a;
+  --text: #1d1c19;
+  --muted: #55524a;
+  --accent: #b84a1a;
+  --accent-ink: #ffffff;
+  --accent-text: #a8400f;
+  --accent-soft: rgba(184, 74, 26, 0.1);
+  --ok: #1f6b3d;
+  --warn: #8a4b08;
+  --danger: #a61b1b;
+  --danger-soft: rgba(166, 27, 27, 0.07);
+  --shadow: 0 10px 30px -12px rgba(29, 28, 25, 0.22);
+  --focus: #1f4e9c;
+  --ember: #a35a00;
+  --glow: transparent;
+  --veil: rgba(243, 242, 238, 0.88);
+
+  --radius-card: 6px;
+  --radius-control: 6px;
+  --radius-small: 4px;
+  --radius-tiny: 4px;
+  --radius-pill: 8px;
+  --border-w: 2px;
+  --shadow-card: 6px 6px 0 #c9c4b6;
+}
+
+/* squared paper */
+:root[data-theme="notebook"] body {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.043) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.043) 1px, transparent 1px);
+  background-repeat: repeat;
+  background-size: 32px 32px;
+}
+
+:root[data-theme="notebook"] {
+  --max: 1144px;
+}
+
+:root[data-theme="notebook"] .brand {
+  font-family: var(--mono);
+}
+
+.nb .hero__title {
+  margin: 28px 0 20px;
+  font-family: "Source Serif 4 Variable", Georgia, serif;
+  font-size: clamp(1.75rem, 4.4vw, 2.625rem);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.nb .tabs {
+  justify-content: flex-start;
+  margin-bottom: 20px;
+}
+
+.nb .bench {
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.nb .bench__side {
+  gap: 16px;
+}
+
+.nb .drop {
+  gap: 10px;
+  padding: 36px 16px;
+}
+
+.nb .drop__title {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.nb .options {
+  gap: 14px;
+  padding: 20px;
+  border-left: 4px solid #d99a7e;
+}
+
+/* the format as one connected strip */
+.nb .format,
+.nb .format__list {
+  align-self: stretch;
+  align-items: stretch;
+}
+
+.nb .format__list {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.nb .format__item {
+  flex: 1;
+  padding: 0 8px;
+  border-radius: 0;
+  background: var(--field);
+}
+
+.nb .format__item + .format__item {
+  margin-left: calc(-1 * var(--border-w));
+}
+
+.nb .format__item:first-child {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.nb .format__item:last-child {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.nb .format__item[aria-checked="true"] {
+  position: relative;
+  background: var(--accent);
+}
+
+.nb .field select,
+.nb .field input {
+  border-width: 2px;
+  border-radius: 4px;
+  background: var(--field);
+}
+
+.nb .drop__title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.nb .drop__hint {
+  text-align: center;
+}
+
+.nb .stemjob,
+.nb .stem {
+  box-shadow: 4px 4px 0 #c9c4b6;
+}
+
+.nb .stemlist {
+  gap: 12px;
+}
+
+.nb .files {
+  gap: 12px;
+}
+
+.nb .file {
+  box-shadow: 4px 4px 0 #c9c4b6;
+}
+
+.nb .emptystate {
+  background: var(--veil);
+}
+
+.nb .emptystate__art .mun {
+  width: 230px;
+}
+
+.nb .emptystate__title {
+  font-family: "Source Serif 4 Variable", Georgia, serif;
+}
+
+@media (max-width: 899px) {
+  .nb .bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nb .emptystate__art .mun {
+    width: 150px;
+  }
+}

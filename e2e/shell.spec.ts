@@ -16,26 +16,41 @@ test("shell: header, tool switcher, tabs, notice; same origin only", async ({ pa
   await expect(page.getByText("Only process audio you have the right to use")).toBeVisible();
 
   await page.getByRole("button", { name: "Split stems" }).click();
-  await expect(page.getByText("Coming soon")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Split into" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Drop files/ })).toBeHidden();
+  await expect(page.getByRole("radiogroup", { name: "Convert all to" })).toBeHidden();
 
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);
 });
 
-test("language and theme switch and are remembered", async ({ page }) => {
+test("language and skin switch and are remembered", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "VI", exact: true }).click();
   await expect(page.getByRole("button", { name: "Chuyển đổi" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
 
   const html = page.locator("html");
-  const before = await html.getAttribute("data-theme");
-  await page.getByRole("button", { name: /giao diện/i }).click();
-  await expect(html).not.toHaveAttribute("data-theme", before!);
-  const after = await html.getAttribute("data-theme");
+  await expect(html).toHaveAttribute("data-theme", "notebook");
+  await page.getByRole("radio", { name: "Đĩa than" }).click();
+  await expect(html).toHaveAttribute("data-theme", "vinyl");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#10151f");
   await page.reload();
-  await expect(html).toHaveAttribute("data-theme", after!);
+  await expect(html).toHaveAttribute("data-theme", "vinyl");
   await expect(html).toHaveAttribute("lang", "vi");
+  await page.getByRole("radio", { name: "Sổ tay" }).click();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "notebook");
+});
+
+test.describe("on a dark system", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("the first visit opens on the record", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "vinyl");
+    await expect(page.getByRole("radio", { name: "Vinyl" })).toBeChecked();
+  });
 });
 
 test("chosen files are listed and can be removed; no sideways scroll", async ({ page }) => {
@@ -44,7 +59,8 @@ test("chosen files are listed and can be removed; no sideways scroll", async ({ 
   await expect(page.getByRole("listitem")).toContainText("a very long recording name");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: /^Remove / }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Files", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Converted files will appear here" })).toBeVisible();
 });
 
 test("opens again while offline", async ({ page, context }) => {
@@ -54,9 +70,14 @@ test("opens again while offline", async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("button", { name: "Convert audio" })).toBeVisible();
+  // a skin not used before has its fonts from the offline cache: load() rejects if it cannot fetch one
+  for (const [name, family] of [["Vinyl", "Be Vietnam Pro"], ["Headphones", "Nunito Variable"], ["Notebook", "Source Serif 4 Variable"]] as const) {
+    await page.getByRole("radio", { name }).click();
+    expect(await page.evaluate(async (f) => (await document.fonts.load(`700 16px "${f}"`, "Ă a")).length, family)).toBeGreaterThan(0);
+  }
 });
 
-test("a file dropped on the stems tab stays in the app", async ({ page }) => {
+test("a file dropped on the stems tab stays in the app and on that tab", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Split stems" }).click();
   // a cancelled drop event is what keeps the browser from opening the file
@@ -66,6 +87,9 @@ test("a file dropped on the stems tab stays in the app", async ({ page }) => {
     return !window.dispatchEvent(new DragEvent("drop", { dataTransfer: data, cancelable: true }));
   });
   expect(cancelled).toBe(true);
-  await expect(page.getByRole("button", { name: "Convert audio" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("listitem")).toContainText("late.wav");
+  // not a song it can read: it says so here
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Split stems" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Convert audio" }).click();
+  await expect(page.getByRole("region", { name: "Files", exact: true })).toHaveCount(0);
 });

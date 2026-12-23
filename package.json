@@ -10,8 +10,9 @@
   "scripts": {
     "shared:link": "node scripts/link-shared.mjs --name react-shared --target ../../shared",
     "forge:fetch": "node scripts/fetch-forge.mjs",
+    "models:fetch": "pnpm run shared:link && node node_modules/@workspaces/shared/tools/fetch-models.mjs",
     "dev": "pnpm run shared:link && pnpm run forge:fetch --if-local && vite",
-    "build": "pnpm run shared:link && pnpm run forge:fetch --if-local && tsc --noEmit && vite build",
+    "build": "pnpm run shared:link && pnpm run forge:fetch --if-local && tsc --noEmit && vite build && node node_modules/@workspaces/shared/tools/fetch-models.mjs",
     "preview": "vite preview",
     "test": "pnpm run shared:link && pnpm run forge:fetch --if-local && vitest run",
     "e2e": "pnpm build && playwright test"
@@ -19,9 +20,13 @@
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
     "@workspaces/shared": "link:vendor/react-shared",
     "fflate": "^0.8.4",
     "lucide-react": "^1.85.0",
+    "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

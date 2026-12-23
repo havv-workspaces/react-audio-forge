@@ -1,0 +1,327 @@
+/* Headphones: one big card, round and soft. */
+:root[data-theme="headphones"] {
+  color-scheme: light;
+  --bg: #eceef3;
+  --bg-soft: #e2e5ec;
+  --card: #ffffff;
+  --card-hover: #f4f5f8;
+  --field: #ffffff;
+  --border: #c9ced8;
+  --border-strong: #6e7786;
+  --text: #252b36;
+  --muted: #555f6e;
+  --accent: #e3a63c;
+  --accent-ink: #252b36;
+  --accent-text: #805300;
+  --accent-soft: rgba(227, 166, 60, 0.18);
+  --ok: #047857;
+  --warn: #805300;
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.07);
+  --shadow: 0 10px 30px -12px rgba(37, 43, 54, 0.18);
+  --focus: #252b36;
+  --ember: #8a5a00;
+  --glow: transparent;
+  --veil: rgba(236, 238, 243, 0.88);
+
+  --radius-card: 18px;
+  --radius-control: 999px;
+  --shadow-card: none;
+}
+
+:root[data-theme="headphones"] {
+  --font: "Nunito Variable", system-ui, sans-serif;
+  --max: 1216px;
+}
+
+.hp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 900px;
+  margin: 20px auto 0;
+}
+
+.hp__cat {
+  position: relative;
+  z-index: 1;
+  width: 200px;
+  margin-bottom: -22px;
+}
+
+.hp__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 36px 24px 24px;
+  border: 2px solid var(--text);
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: 8px 8px 0 #6e7786;
+}
+
+.hp__card[data-dragging="true"] {
+  border-style: dashed;
+  background: #fdf6e8;
+}
+
+.hp__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.hp .tabs {
+  margin: 0;
+}
+
+.hp .hero__title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.hp__choose {
+  min-height: 56px;
+  padding: 0 32px;
+  border: 0;
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.hp__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* pills: tabs and formats alike; the chosen one is also bolder, the yellow alone is pale here */
+.hp .tabs .seg {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.hp .tabs .seg__btn,
+.hp .format__item {
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.hp .tabs .seg__btn[aria-pressed="true"],
+.hp .format__item[aria-checked="true"] {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.hp .format {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+
+.hp .format__title {
+  font-weight: 800;
+}
+
+.hp .format__list {
+  gap: 8px;
+}
+
+.hp .format .hint {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.hp .more {
+  max-width: 100%;
+  border-width: 1px;
+  border-radius: var(--radius-pill);
+}
+
+.hp .more[open] {
+  align-self: stretch;
+  border-radius: var(--radius-card);
+}
+
+.hp .more__summary {
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
+
+.hp__track {
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.hp .stemopts {
+  align-items: center;
+  align-self: stretch;
+}
+
+.hp .stemopts__row {
+  justify-content: center;
+}
+
+.hp .stemopts__go {
+  align-self: center;
+  padding: 0 32px;
+}
+
+.hp .stemopts .hint {
+  text-align: center;
+}
+
+.hp__stems {
+  width: 100%;
+  margin-top: 28px;
+}
+
+.hp .stemjob,
+.hp .stem {
+  border: 2px solid #dde1e8;
+}
+
+.hp .stem__actions .btn {
+  border: 1px solid var(--border);
+}
+
+/* the files under the card */
+.hp__below {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 28px;
+}
+
+.hp .files {
+  gap: 10px;
+}
+
+.hp .file {
+  border: 2px solid #dde1e8;
+}
+
+.hp .file__name {
+  font-weight: 800;
+}
+
+.hp .file__actions .btn,
+.hp .file__actions .icon-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.hp .results__zip {
+  border: 1px solid var(--border);
+}
+
+.hp .bench__go {
+  min-height: 52px;
+  font-weight: 800;
+}
+
+/* on a wide screen the Convert button sits on the list's heading line */
+@media (min-width: 900px) {
+  .hp__below {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+  }
+
+  .hp__below .results {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 1 / span 2;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+  }
+
+  .hp__below .results__bar {
+    min-height: 52px;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .hp__below .files {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .hp__below .bench__go {
+    /* above the list's box, which spans this cell too */
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+}
+
+@media (max-width: 899px) {
+  .hp__cat {
+    width: 130px;
+    margin-bottom: -14px;
+  }
+
+  .hp__card {
+    gap: 12px;
+    padding: 24px 14px 16px;
+    border-radius: 24px;
+    box-shadow: 6px 6px 0 #6e7786;
+  }
+
+  .hp__panel {
+    gap: 12px;
+  }
+
+  .hp .hero__title {
+    font-size: 1.4375rem;
+  }
+
+  .hp__choose,
+  .hp .format,
+  .hp .format__list,
+  .hp .more {
+    align-self: stretch;
+  }
+
+  .hp .format__list {
+    display: grid;
+    flex-basis: 100%;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 6px;
+  }
+
+  .hp .format__item {
+    padding: 0 4px;
+  }
+
+  .hp__below {
+    margin-top: 16px;
+  }
+
+}

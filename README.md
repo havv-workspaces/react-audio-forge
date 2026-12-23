@@ -4,9 +4,13 @@
 
 The web app of audio-forge: an audio tool that runs in the browser; files never leave the device.
 
-The only thing sent is an anonymous counter per finished or failed conversion: source format, output format, and whether it worked. No file name, size or content; nothing when Do Not Track or Global Privacy Control is on. Cancelled conversions are not counted.
+The only thing sent is an anonymous counter per finished or failed conversion or split: source format, output format (or `stems2`/`stems4`), and whether it worked. No file name, size or content; nothing when Do Not Track or Global Privacy Control is on. Cancelled ones are not counted.
 
-Status: early. Converts to WAV, FLAC, Opus and MP3; stem splitting is not written yet.
+Status: early. Converts to WAV, FLAC, Opus and MP3, and splits a song into 2 stems (vocals, instrumental) or 4 (vocals, drums, bass, other).
+
+Splitting runs HTDemucs (MIT) with ONNX Runtime in the browser, on the GPU (WebGPU) or, on a desktop, on the CPU. The first split downloads the model (about 153 MB) from this site and keeps it on the device. One song at a time, up to 20 minutes; up to 10 minutes it can also be played here with solo and mute. The model: [docs/models.md](docs/models.md).
+
+Three looks to switch between (Vinyl, Headphones, Notebook), the same controls in each: they live in `src/skins/`, one folder per look. A change of look keeps the files, the options and any conversion under way. The fonts and pictures are self-hosted.
 
 MP3 is written by LAME (GNU LGPL), a separate wasm file fetched only for MP3; see `public/licenses/lame.txt`.
 

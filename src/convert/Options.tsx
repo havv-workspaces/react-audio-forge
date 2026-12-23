@@ -1,4 +1,4 @@
-import { Card, Segmented, Slider } from "@workspaces/shared";
+import { Segmented, Slider } from "@workspaces/shared";
 import { useId } from "react";
 import { MP3_RATES } from "../audio/mp3";
 import type { Translate } from "../i18n";
@@ -7,8 +7,6 @@ import { SAMPLE_RATES, type Form, type TimeField } from "../options";
 interface Props {
   t: Translate;
   form: Form;
-  /** Whether the browser can write Opus; null until it has said. */
-  opus: boolean | null;
   invalid: readonly TimeField[];
   onChange: (change: Partial<Form>) => void;
 }
@@ -17,7 +15,8 @@ const TIMES = ["trimStart", "trimEnd", "fadeIn", "fadeOut"] as const;
 const OPUS_BITRATES = [64, 96, 128, 160, 192, 256] as const;
 const MP3_BITRATES = [96, 128, 160, 192, 256, 320] as const;
 
-export function Options({ t, form, opus, invalid, onChange }: Props) {
+/** Everything but the format: a frame shows it open or folded. */
+export function Options({ t, form, invalid, onChange }: Props) {
   const id = useId();
   const depths = form.format === "wav" ? ([16, 24, 32] as const) : ([16, 24] as const);
   const depth = form.format === "flac" && form.bits === 32 ? 24 : form.bits;
@@ -26,23 +25,7 @@ export function Options({ t, form, opus, invalid, onChange }: Props) {
   // Opus has one rate; a chosen rate MP3 cannot carry reads as the source's, which is what happens
   const rate = form.format === "opus" ? 48_000 : mp3 && !(rates as readonly number[]).includes(form.sampleRate ?? 0) ? "" : (form.sampleRate ?? "");
   return (
-    <Card className="options">
-      <h2 className="options__title">{t("options.title")}</h2>
-      <div className="field">
-        <span aria-hidden="true">{t("options.format")}</span>
-        <Segmented
-          label={t("options.format")}
-          value={form.format}
-          onChange={(format) => onChange({ format })}
-          items={[
-            { value: "flac", label: "FLAC", lang: "en" },
-            { value: "wav", label: "WAV", lang: "en" },
-            { value: "mp3", label: "MP3", lang: "en" },
-            ...(opus ? [{ value: "opus" as const, label: "Opus", lang: "en" }] : []),
-          ]}
-        />
-        {opus === false && <p className="hint">{t("options.noOpus")}</p>}
-      </div>
+    <div className="advanced">
       {form.format === "opus" || mp3 ? (
         <label className="field">
           <span>{t("options.bitrate")}</span>
@@ -97,6 +80,6 @@ export function Options({ t, form, opus, invalid, onChange }: Props) {
         <span>{t("options.normalise")}</span>
       </label>
       {form.normalise && <Slider label={t("options.target")} value={form.target} min={-30} max={-8} step={1} defaultValue={-14} onChange={(target) => onChange({ target })} format={(v) => `${v} LUFS`} />}
-    </Card>
+    </div>
   );
 }

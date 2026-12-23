@@ -1,14 +1,17 @@
+import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { serviceWorkerPlugin } from "@workspaces/shared/vite";
-import { AUDIO_PRECACHE, SW_CACHE_PREFIX } from "./src/sw/config.ts";
+import { ortPlugin, serviceWorkerPlugin } from "@workspaces/shared/vite";
+import { AUDIO_PRECACHE, SW_CACHE_PREFIX, SW_HASH_FILES } from "./src/sw/config.ts";
 
 // Reserved ports: 5190 (dev), 4190 (preview). Never 5173.
 export default defineConfig({
   plugins: [
     react(),
-    serviceWorkerPlugin({ name: "audio-forge-sw", entry: "src/sw/sw.ts", hashFiles: ["src/sw/sw.ts", "src/sw/config.ts"], cachePrefix: SW_CACHE_PREFIX, precache: AUDIO_PRECACHE, build }),
+    // ONNX Runtime from our own origin (dist/ort/), for stem separation
+    ortPlugin({ ortDist: fileURLToPath(new URL("node_modules/onnxruntime-web/dist", import.meta.url)) }),
+    serviceWorkerPlugin({ name: "audio-forge-sw", entry: "src/sw/sw.ts", hashFiles: SW_HASH_FILES, cachePrefix: SW_CACHE_PREFIX, precache: AUDIO_PRECACHE, build }),
   ],
   // The shared library is linked from vendor/: force one copy of React.
   resolve: { dedupe: ["react", "react-dom", "lucide-react"] },
