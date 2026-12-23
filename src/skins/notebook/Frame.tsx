@@ -4,7 +4,7 @@ import { Mun } from "@workspaces/shared/mun";
 import type { FrameProps } from "../types";
 
 /** The containers the app can read, as people name them. */
-const READS = ["MP3", "WAV", "FLAC", "OGG", "Opus", "M4A", "AAC", "MP4", "WebM"] as const;
+const READS = ["MP3", "WAV", "FLAC", "OGG", "Opus", "M4A", "AAC", "MP4", "MKV", "WebM"] as const;
 
 export function Frame({ t, tab, tabs, drop, format, advanced, actions, files, stems }: FrameProps) {
   return (
