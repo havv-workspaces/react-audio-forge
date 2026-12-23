@@ -33,7 +33,7 @@ test("workers, wasm and the offline shell run under the policy, and it opens aga
 
   // MP3 loads the second wasm file, inside the audio worker
   await page.getByTestId("file-input").setInputFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: wav() });
-  await page.getByRole("button", { name: "MP3", exact: true }).click();
+  await page.getByRole("radio", { name: "MP3" }).click();
   await page.getByRole("button", { name: /^Convert \d/ }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "tone.wav" })).toContainText("Done");
 

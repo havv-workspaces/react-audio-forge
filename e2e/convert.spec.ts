@@ -62,7 +62,7 @@ test("says when parts of a file were skipped", async ({ page }) => {
 
 test("trims to the times given", async ({ page }) => {
   await open(page, add("tone.wav", wav()));
-  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await page.getByRole("radio", { name: "WAV" }).click();
   await page.getByLabel("Start at").fill("0.25");
   await page.getByLabel("End at").fill("0:00.75");
   await convertButton(page).click();
@@ -75,6 +75,23 @@ test("does not convert with a time it cannot read", async ({ page }) => {
   await page.getByLabel("Start at").fill("soon");
   await expect(convertButton(page)).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByLabel("Start at")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("a bad trim time shows its error", async ({ page }) => {
+  await open(page, add("tone.wav", wav()));
+  await page.getByLabel("Start at").fill("abc");
+  await expect(page.getByText("Use seconds or m:ss")).toBeVisible();
+  await expect(convertButton(page)).toHaveAttribute("aria-disabled", "true");
+});
+
+test("the format radios move with the arrow keys", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "FLAC" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "WAV" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "WAV" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "FLAC" })).toBeFocused();
 });
 
 test("a fade-out longer than the file still produces it", async ({ page }) => {
@@ -150,7 +167,7 @@ test("adding a file does not redo finished ones, but new options do", async ({ p
   await convertButton(page).click();
   await expect(row(page, "two.wav")).toContainText("Done");
   await expect(convertButton(page)).toHaveAttribute("aria-disabled", "true");
-  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await page.getByRole("radio", { name: "WAV" }).click();
   await expect(convertButton(page)).toHaveText("Convert 2 files");
 });
 
@@ -162,7 +179,7 @@ test("phones get a keyboard that can type m:ss", async ({ page }) => {
 test("writes Opus that the app reads back as Opus", async ({ page, browserName }) => {
   await needs(page, browserName, "Opus encoder", opusEncoder);
   await open(page, add("tone.wav", wav()));
-  await page.getByRole("button", { name: "Opus", exact: true }).click();
+  await page.getByRole("radio", { name: "Opus" }).click();
   await convertButton(page).click();
   const file = await download(page, "tone.opus");
   expect(file.bytes.subarray(0, 4).toString()).toBe("OggS");
@@ -177,7 +194,7 @@ test("says why Opus is not offered where the browser cannot encode it", async ({
   });
   await page.goto("/");
   await expect(page.getByText("This browser cannot write Opus")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Opus", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Opus" })).toHaveCount(0);
 });
 
 test("downloads everything done as a ZIP, with distinct names", async ({ page }) => {
@@ -235,11 +252,11 @@ async function record(page: Page, mimeType: string): Promise<Buffer> {
 test("converts the Opus it wrote back to WAV, at the same length", async ({ page, browserName }) => {
   await needs(page, browserName, "Opus encoder", opusEncoder);
   await open(page, add("tone.wav", wav()));
-  await page.getByRole("button", { name: "Opus", exact: true }).click();
+  await page.getByRole("radio", { name: "Opus" }).click();
   await convertButton(page).click();
   const opus = await download(page, "tone.opus");
   await page.getByTestId("file-input").setInputFiles(add("back.opus", opus.bytes));
-  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await page.getByRole("radio", { name: "WAV" }).click();
   await convertButton(page).click();
   const back = await download(page, "back.wav");
   // one second of 48 kHz 16-bit stereo, give or take 20 ms
@@ -258,7 +275,7 @@ for (const [extension, mimeType] of [
     test.skip(browserName !== "chromium" && !canRecord, `this browser cannot record ${mimeType}`);
     const recording = await record(page, mimeType);
     await page.getByTestId("file-input").setInputFiles(add(`take.${extension}`, recording));
-    await page.getByRole("button", { name: "WAV", exact: true }).click();
+    await page.getByRole("radio", { name: "WAV" }).click();
     await convertButton(page).click();
     const file = await download(page, "take.wav");
     // how long a recording turns out varies; the browser's own decoder says how long this one is
@@ -301,7 +318,7 @@ test("pressing Enter twice on Cancel does not remove the earlier result", async 
   await open(page, add("tone.wav", wav()));
   await convertButton(page).click();
   await expect(row(page, "tone.wav")).toContainText("Done");
-  await page.getByRole("button", { name: "WAV", exact: true }).click();
+  await page.getByRole("radio", { name: "WAV" }).click();
   await convertButton(page).click();
   await page.getByRole("button", { name: "Cancel tone.wav" }).focus();
   await page.keyboard.press("Enter");
@@ -314,7 +331,7 @@ test("pressing Enter twice on Cancel does not remove the earlier result", async 
 const decodedFrames = (page: Page, bytes: Buffer, rate: number) =>
   page.evaluate(async ([data, hz]) => (await new OfflineAudioContext(2, 1, hz).decodeAudioData(new Uint8Array(data).buffer)).length, [[...bytes], rate] as const);
 
-const chooseMp3 = (page: Page) => page.getByRole("button", { name: "MP3", exact: true }).click();
+const chooseMp3 = (page: Page) => page.getByRole("radio", { name: "MP3" }).click();
 
 test("writes MP3 of the same length, which the app reads back", async ({ page, browserName }) => {
   await needs(page, browserName, "Web Audio", () => typeof OfflineAudioContext !== "undefined");
@@ -352,7 +369,7 @@ test.describe("without the service worker", () => {
     await chooseMp3(page);
     await convertButton(page).click();
     await expect(row(page, "tone.wav")).toContainText("The output could not be written");
-    await page.getByRole("button", { name: "WAV", exact: true }).click();
+    await page.getByRole("radio", { name: "WAV" }).click();
     await convertButton(page).click();
     await expect(row(page, "tone.wav")).toContainText("Done");
   });

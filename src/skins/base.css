@@ -66,7 +66,7 @@
   margin-bottom: 16px;
 }
 
-.drop__btn {
+.drop {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -81,7 +81,7 @@
   cursor: pointer;
 }
 
-.drop[data-dragging="true"] .drop__btn {
+.drop[data-dragging="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -160,20 +160,66 @@
   margin: 0;
 }
 
-.bench__results .files {
+.results__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.results__count {
+  font-weight: 700;
+}
+
+.results .files {
   margin: 0;
 }
 
+.format {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.format__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.format__item {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: 600 0.875rem var(--font);
+  cursor: pointer;
+}
+
+.format__item[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* only the vinyl cards have room for the captions; screen readers get them as descriptions */
+.format__note {
+  display: none;
+}
+
+.advanced,
 .options {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-}
-
-.options__title {
-  margin: 0;
-  font-size: 1rem;
 }
 
 .field {
@@ -244,14 +290,9 @@
 }
 
 .bench__go[aria-disabled="true"],
-.bench__zip[aria-disabled="true"] {
+.results__zip[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
-}
-
-.bench__zip {
-  align-self: flex-end;
-  margin-bottom: 8px;
 }
 
 .bench__results {
