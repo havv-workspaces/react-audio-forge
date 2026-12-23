@@ -9,6 +9,9 @@ const opusHead = (preSkip: number) => {
 };
 const INFO = { container: "ogg", codec: "opus", sampleRate: 48_000, channels: 2, durationSec: 0.05 as number | null, codecPrivate: opusHead(312) };
 
+/** What the decoder is described with: version 1, 48 kHz, no pre-skip, no gain, mapping family 0. */
+const plainHead = (channels: number) => new Uint8Array([79, 112, 117, 115, 72, 101, 97, 100, 1, channels, 0, 0, 0x80, 0xbb, 0, 0, 0, 0, 0]);
+
 /** `n` packets of one byte each: its number. */
 function packets(n: number): PacketSource & { freed: boolean } {
   let at = 0;
@@ -103,9 +106,16 @@ describe("externalSource", () => {
     expect(out.length).toBe(2400 * 2);
     expect(out.slice(0, 4)).toEqual([312, -1, 313, -1]);
     expect(out.at(-2)).toBe(312 + 2399);
-    expect(log.configured).toEqual({ codec: "opus", sampleRate: 48_000, numberOfChannels: 2 });
+    expect(log.configured).toEqual({ codec: "opus", sampleRate: 48_000, numberOfChannels: 2, description: plainHead(2) });
     s.free();
     expect([log.closed, wasm.freed]).toEqual([true, true]);
+  });
+
+  // WebKit on Linux refuses every Opus packet without a description
+  it("describes a mono Opus stream that has no OpusHead of its own", async () => {
+    const { source, log } = open({ ...INFO, container: "webm", channels: 1, codecPrivate: null as unknown as number[] });
+    await source;
+    expect(log.configured).toMatchObject({ description: plainHead(1) });
   });
 
   it("applies the output gain the OpusHead asks for", async () => {

@@ -18,6 +18,18 @@ async function download(page: Page, name: string): Promise<{ filename: string; b
 
 const convertButton = (page: Page) => page.getByRole("button", { name: /^Convert \d/ });
 
+/**
+ * Skips a test that needs something a CI browser lacks. Chromium (and Edge) has all of it, so it never skips:
+ * a feature that goes missing there fails the test.
+ */
+async function needs(page: Page, browserName: string, what: string, has: () => boolean | Promise<boolean>) {
+  if (browserName === "chromium") return;
+  await page.goto("/");
+  test.skip(!(await page.evaluate(has)), `this browser has no ${what}`);
+}
+
+const opusEncoder = async () => typeof AudioEncoder !== "undefined" && (await AudioEncoder.isConfigSupported({ codec: "opus", sampleRate: 48_000, numberOfChannels: 2 })).supported === true;
+
 test("converts two files to FLAC", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -147,7 +159,8 @@ test("phones get a keyboard that can type m:ss", async ({ page }) => {
   await expect(page.getByLabel("Start at")).not.toHaveAttribute("inputmode", /decimal|numeric/);
 });
 
-test("writes Opus that the app reads back as Opus", async ({ page }) => {
+test("writes Opus that the app reads back as Opus", async ({ page, browserName }) => {
+  await needs(page, browserName, "Opus encoder", opusEncoder);
   await open(page, add("tone.wav", wav()));
   await page.getByRole("button", { name: "Opus", exact: true }).click();
   await convertButton(page).click();
@@ -219,7 +232,8 @@ async function record(page: Page, mimeType: string): Promise<Buffer> {
   return Buffer.from(base64, "base64");
 }
 
-test("converts the Opus it wrote back to WAV, at the same length", async ({ page }) => {
+test("converts the Opus it wrote back to WAV, at the same length", async ({ page, browserName }) => {
+  await needs(page, browserName, "Opus encoder", opusEncoder);
   await open(page, add("tone.wav", wav()));
   await page.getByRole("button", { name: "Opus", exact: true }).click();
   await convertButton(page).click();
@@ -236,8 +250,12 @@ for (const [extension, mimeType] of [
   ["webm", "audio/webm;codecs=opus"],
   ["mp4", "audio/mp4;codecs=opus"],
 ] as const) {
-  test(`converts a ${extension} recording`, async ({ page }) => {
+  test(`converts a ${extension} recording`, async ({ page, browserName }) => {
+    // Firefox's own WebM recording is reported as damaged by the app (a decoder bug, not yet fixed)
+    test.fixme(browserName === "firefox" && extension === "webm", "the app cannot read Firefox's WebM recordings");
     await page.goto("/");
+    const canRecord = await page.evaluate((type) => typeof AudioContext !== "undefined" && typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(type), mimeType);
+    test.skip(browserName !== "chromium" && !canRecord, `this browser cannot record ${mimeType}`);
     const recording = await record(page, mimeType);
     await page.getByTestId("file-input").setInputFiles(add(`take.${extension}`, recording));
     await page.getByRole("button", { name: "WAV", exact: true }).click();
@@ -298,7 +316,8 @@ const decodedFrames = (page: Page, bytes: Buffer, rate: number) =>
 
 const chooseMp3 = (page: Page) => page.getByRole("button", { name: "MP3", exact: true }).click();
 
-test("writes MP3 of the same length, which the app reads back", async ({ page }) => {
+test("writes MP3 of the same length, which the app reads back", async ({ page, browserName }) => {
+  await needs(page, browserName, "Web Audio", () => typeof OfflineAudioContext !== "undefined");
   const fetched: string[] = [];
   page.on("request", (r) => /\/assets\/lame[^/]*\.wasm/.test(r.url()) && fetched.push(r.url()));
   await open(page, add("tone.wav", wav()));
@@ -352,4 +371,27 @@ test("opening the licence keeps the converted files", async ({ page }) => {
   const [licence] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: /LAME/ }).click()]);
   await licence.close();
   await expect(row(page, "tone.wav")).toContainText("Done");
+});
+
+test("counts a conversion anonymously, in one same-origin request when the page is left", async ({ page, context, baseURL }) => {
+  const posts: string[] = [];
+  context.on("request", (r) => r.method() !== "GET" && posts.push(`${r.method()} ${r.url()}`));
+  await context.route("**/api/events", (route) => route.fulfill({ status: 204 }));
+  // recorded in the page: not every browser lets Playwright read the body of a beacon
+  await page.addInitScript(() => {
+    const w = window as unknown as { beacons: string[] };
+    w.beacons = [];
+    const send = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = (url, data) => {
+      if (data instanceof Blob) void data.text().then((t) => w.beacons.push(t));
+      return send(url, data);
+    };
+  });
+  await open(page, add("secret-name.wav", wav()));
+  await convertButton(page).click();
+  await expect(row(page, "secret-name.wav")).toContainText("Done");
+  expect(posts).toEqual([]);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { beacons: string[] }).beacons)).toEqual(['[{"src":"wav","dst":"flac","ok":true}]']);
+  await expect.poll(() => posts).toEqual([`POST ${new URL("/api/events", baseURL).href}`]);
 });

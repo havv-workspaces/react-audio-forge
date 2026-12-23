@@ -1,0 +1,4 @@
+# pinned for v0.1.0; regenerate with: pnpm forge:fetch --pin
+178f797ac7d2b761342ebba99a25256a55765dd365b47c0bb65455e9ccd8217d  audio-forge-wasm-v0.1.0.tgz
+26d5a95e47c73a8b06378ac1ef0f2278c5191dc291dcf6f5958cb5432450025a  audio-forge-mp3-v0.1.0.tgz
+62b1a1621aa331b997ac4c3b62aa2a8935d8ee83b8e055370b9812c4182d3ffb  audio-forge-worker-v0.1.0.tgz

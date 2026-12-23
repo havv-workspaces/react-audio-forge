@@ -2,7 +2,6 @@
 import type { EncoderStage } from "./pipeline";
 
 const RATE = 48_000;
-const PACKET = 960;
 /** libopus's usual look-ahead, for encoders that do not say theirs. */
 const DEFAULT_PRE_SKIP = 312;
 /** Frames given to the encoder at once, and how many may wait in its queue. */
@@ -37,6 +36,18 @@ function preSkipOf(meta: EncodedAudioChunkMetadata | undefined): number | null {
   return view.byteLength >= 12 ? view.getUint16(10, true) : null;
 }
 
+/**
+ * How many samples a packet decodes to, read from its TOC byte (RFC 6716, 3.1). The encoder's own
+ * `duration` is not used: WebKit on Linux claims lengths the packets do not have.
+ */
+function packetFrames(packet: Uint8Array): number {
+  const toc = packet[0]!;
+  const config = toc >> 3;
+  const size = config < 12 ? [480, 960, 1920, 2880][config & 3]! : config < 16 ? [480, 960][config & 1]! : [120, 240, 480, 960][config & 3]!;
+  const code = toc & 3;
+  return size * (code === 0 ? 1 : code === 3 ? packet[1]! & 63 : 2);
+}
+
 const concat = (parts: Uint8Array[]): Uint8Array => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
@@ -64,7 +75,7 @@ export function opusEncoder(channels: number, kbps: number, platform: OpusPlatfo
         }
         const packet = new Uint8Array(chunk.byteLength);
         chunk.copyTo(packet);
-        pages.push(muxer.push(packet, chunk.duration ? Math.round((chunk.duration * RATE) / 1e6) : PACKET));
+        pages.push(muxer.push(packet, packetFrames(packet)));
       } catch {
         failed = true;
       }
