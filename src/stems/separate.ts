@@ -78,7 +78,9 @@ export async function separate(frames: number, count: StemCount, deps: SeparateD
       const out = new Float32Array(2 * done);
       const peak = peaks[s]!;
       for (let k = 0; k < done; k++) {
-        const bucket = Math.floor(((offset + k) * PEAK_BUCKETS) / frames);
+        // a track shorter than the waveform gives each frame several points of it
+        const first = Math.floor(((offset + k) * PEAK_BUCKETS) / frames);
+        const next = Math.max(first + 1, Math.floor(((offset + k + 1) * PEAK_BUCKETS) / frames));
         for (let ch = 0; ch < 2; ch++) {
           let v = 0;
           for (const m of parts) v += sum[m * 2 + ch]![k]!;
@@ -86,7 +88,7 @@ export async function separate(frames: number, count: StemCount, deps: SeparateD
           out[2 * k + ch] = (v / weight[k]!) * std + parts.length * mean;
           const level = Math.abs(out[2 * k + ch]!);
           if (level > 1) clipped = true;
-          if (level > peak[bucket]!) peak[bucket] = level;
+          for (let b = first; b < next; b++) if (level > peak[b]!) peak[b] = level;
         }
       }
       deps.write(s, out);

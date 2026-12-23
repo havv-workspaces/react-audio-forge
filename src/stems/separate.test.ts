@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { weightAt } from "./overlap";
 import { separate, type SeparateDeps } from "./separate";
 import { HOP, PEAK_BUCKETS, SEGMENT, stemNames, type StemCount } from "./types";
 
@@ -93,6 +94,23 @@ describe("separate", () => {
     expect(second[SEGMENT - 1]).toBe(0);
   });
 
+  it("blends overlapping segments by demucs' weights, and trims the padding of the short one", async () => {
+    // a model whose answer depends on the call and on the place in its window, over silence (mean 0, std 1)
+    const frames = HOP + 100_000;
+    let call = 0;
+    const infer = async () => {
+      const second = call++;
+      return Float32Array.from({ length: 4 * 2 * SEGMENT }, (_, i) => (second ? (i % SEGMENT) / SEGMENT : 0));
+    };
+    const { stems } = await run(new Float32Array(2 * frames), 4, { infer });
+    const trim = Math.floor((SEGMENT - 100_000) / 2);
+    for (const k of [0, 1000, SEGMENT - HOP - 1, SEGMENT - HOP, 99_999]) {
+      const value = (trim + k) / SEGMENT;
+      const before = HOP + k < SEGMENT ? weightAt(HOP + k) : 0;
+      expect(stems[0]![2 * (HOP + k)]).toBeCloseTo((weightAt(k) * value) / (before + weightAt(k)), 6);
+    }
+  });
+
   it("keeps silence silent and finite", async () => {
     const { stems, clipped, peaks } = await run(new Float32Array(2 * 5000), 4);
     for (const out of stems) expect(out.every((v) => v === 0)).toBe(true);
@@ -122,6 +140,11 @@ describe("separate", () => {
       [2, 3, [2 * HOP, 2 * HOP]],
       [3, 3, [2 * HOP + 100, 2 * HOP + 100]],
     ]);
+  });
+
+  it("leaves no hole in the peaks of a track shorter than the waveform", async () => {
+    const { peaks } = await run(new Float32Array(2 * 100).fill(0.5).map((v, i) => (i % 4 < 2 ? v : -v)), 2);
+    expect(peaks[0]!.every((v) => v > 0)).toBe(true);
   });
 
   it("puts the loudest sample of each bucket in the peaks", async () => {
