@@ -42,9 +42,11 @@ Machine: AMD Ryzen 5 5600X, 32 GB RAM, RTX 5060 8 GB (driver 610.88), Windows 11
 
 ```sh
 pnpm build && pnpm exec wrangler dev --local --port 8798
-STEMS_REAL=1 STEMS_VRAM=1 PLAYWRIGHT_BASE_URL=http://localhost:8798 STEMS_SONGS="song1.240s.wav;song2.240s.wav;song3.240s.wav" \
+STEMS_REAL=1 STEMS_VRAM=1 STEMS_PROFILE=<dir> PLAYWRIGHT_BASE_URL=http://localhost:8798 STEMS_SONGS="song1.240s.wav;song2.240s.wav;song3.240s.wav" \
   STEMS_REFERENCE=<spike references> pnpm exec playwright test stems-real --project=edge --workers=1
 ```
+
+Run it twice with the same `STEMS_PROFILE`: the first run also downloads the model.
 
 WebGPU, 4 stems, 240 s songs (42 segments). Whole job = from the press to the stems on screen, model already downloaded: decoding, session, segments, writing.
 
@@ -68,7 +70,7 @@ CPU, 4 stems, 30 s of song 1 (6 segments), SNR 41.5-59.3 dB in each run:
 
 Firefox with the `jspi` runtime logs `uncaught exception: undefined` from `ort-wasm-simd-threaded.jspi.mjs` three times a run; the stems are right.
 
-Long tracks, WebGPU, 4 stems (private memory of Edge's processes, sampled with `Win32_Process.PrivatePageCount`):
+Long tracks, WebGPU, 4 stems (private memory of Edge's processes, `Win32_Process.PrivatePageCount`; the mixer figures are the spec's (`STEMS_MIXER=1`), the peaks of the 20-minute run were sampled every 3 s by a separate script beside it):
 
 | track | whole job s | page's renderer MiB | all processes MiB |
 |---|---|---|---|

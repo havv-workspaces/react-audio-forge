@@ -15,7 +15,8 @@
 import { chromium, expect, firefox, test, type Page } from "@playwright/test";
 import { spawn, execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
+import { score } from "./score";
 
 const env = process.env;
 const songs = (env.STEMS_SONGS ?? "").split(";").filter(Boolean);
@@ -45,7 +46,8 @@ function sampleVram() {
 /** Private memory in MiB (Windows) of the browser that uses this profile: all its processes, and the page's own. */
 function browserMemory(profile: string): { totalMiB: number; largestRendererMiB: number } {
   const script = [
-    `$p = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${basename(profile)}*' -and $_.Name -ne 'powershell.exe' }`,
+    // by the profile's whole path: a folder name such as "profile" is in many command lines
+    `$p = Get-CimInstance Win32_Process | Where-Object { $_.Name -ne 'powershell.exe' -and $_.CommandLine -and $_.CommandLine.Replace('\\', '/').Contains('${resolve(profile).replace(/\\/g, "/").replace(/'/g, "''")}') }`,
     "$all = ($p | Measure-Object PrivatePageCount -Sum).Sum",
     "$tab = ($p | Where-Object { $_.CommandLine -like '*--type=renderer*' } | Measure-Object PrivatePageCount -Maximum).Maximum",
     '"$all $tab"',
@@ -91,28 +93,13 @@ async function saveStem(page: Page, stem: string, to: string) {
   await download.saveAs(to);
 }
 
-/** Level of the reference stem and how close ours is to it, both in dB. */
+/** Scores a stem file (as floatHeader describes it) against the reference's raw samples. */
 function compare(reference: string, wav: string) {
   const load = (path: string, skip: number) => {
     const b = readFileSync(path);
     return new Float32Array(b.buffer.slice(b.byteOffset + skip, b.byteOffset + b.byteLength));
   };
-  const want = load(reference, 0); // planar: all of the left channel, then all of the right
-  const got = load(wav, 44); // interleaved
-  const frames = want.length / 2;
-  expect(got.length / 2).toBe(frames);
-  let signal = 0;
-  let error = 0;
-  for (let i = 0; i < frames; i++) {
-    for (let c = 0; c < 2; c++) {
-      const w = want[c * frames + i]!;
-      const d = w - got[2 * i + c]!;
-      signal += w * w;
-      error += d * d;
-    }
-  }
-  const db = (x: number) => Math.round(100 * Math.log10(x)) / 10;
-  return { levelDbfs: db(signal / want.length), snrDb: error ? db(signal / error) : 999 };
+  return score(load(reference, 0), load(wav, 44));
 }
 
 test("splits the songs with the real model", async ({ baseURL }, info) => {
@@ -159,13 +146,18 @@ test("splits the songs with the real model", async ({ baseURL }, info) => {
     await watch(page);
     const stopVram = env.STEMS_VRAM === "1" ? sampleVram() : null;
     const from = Date.now();
-    await go.click();
+    // a sampler must not outlive a run that fails
+    let vram: ReturnType<NonNullable<typeof stopVram>> | undefined;
     const done = page.getByRole("region", { name: "Stems", exact: true });
     const failed = page.getByRole("alert");
-    await done.or(failed).waitFor({ timeout: 4 * 60 * 60_000 });
+    try {
+      await go.click();
+      await done.or(failed).waitFor({ timeout: 4 * 60 * 60_000 });
+    } finally {
+      vram = stopVram?.();
+    }
     console.log(`${name}: split ended`);
     const totalSec = Math.round((Date.now() - from) / 100) / 10;
-    const vram = stopVram?.();
     const seen = await page.evaluate(() => (window as unknown as { seen: [number, string][] }).seen);
     if (await failed.isVisible()) {
       record({ song: name, failed: await failed.innerText(), totalSec, vram, seen: seen.slice(-5), problems });
@@ -194,7 +186,9 @@ test("splits the songs with the real model", async ({ baseURL }, info) => {
     };
 
     console.log(`${name}: split ${JSON.stringify(result)}`);
-    if (env.STEMS_MIXER === "1") {
+    // above ten minutes there is no mixer to open
+    if (env.STEMS_MIXER === "1" && !(await page.getByRole("button", { name: "Play", exact: true }).count())) result.memoryMiB = "no mixer for a track this long";
+    else if (env.STEMS_MIXER === "1") {
       const before = browserMemory(profile);
       await page.getByRole("button", { name: "Play", exact: true }).click();
       console.log(`${name}: play pressed`);
