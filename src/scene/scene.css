@@ -1,0 +1,151 @@
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene svg {
+  position: absolute;
+  display: block;
+}
+
+/* ---------- notes, drawn in every skin ---------- */
+.scene__note {
+  width: 44px;
+  fill: var(--accent);
+  opacity: 0.3;
+  animation: scene-float 9s ease-in-out infinite alternate;
+}
+.scene__note--0 { left: 4%; top: 18%; }
+.scene__note--1 { right: 6%; top: 24%; width: 58px; animation-duration: 12s; animation-delay: -3s; }
+.scene__note--2 { left: 9%; top: 58%; width: 34px; animation-duration: 8s; animation-delay: -5s; }
+.scene__note--3 { right: 12%; top: 66%; width: 40px; animation-duration: 11s; animation-delay: -2s; }
+.scene__note--4 { left: 3%; bottom: 8%; width: 52px; animation-duration: 13s; animation-delay: -7s; }
+.scene__note--5 { right: 3%; top: 46%; width: 30px; animation-duration: 10s; animation-delay: -4s; }
+
+@keyframes scene-float {
+  from { transform: translateY(14px) rotate(-8deg); }
+  to { transform: translateY(-22px) rotate(10deg); }
+}
+
+/* ---------- vinyl: records in a warm light ---------- */
+.scene[data-scene="vinyl"] {
+  background: radial-gradient(60% 55% at 12% 0%, rgba(227, 166, 60, 0.16), transparent 70%), radial-gradient(50% 50% at 100% 100%, rgba(227, 166, 60, 0.12), transparent 70%);
+}
+.scene__record {
+  animation: scene-spin 26s linear infinite;
+}
+.scene__record--big { width: min(62vmax, 760px); right: -18vmax; bottom: -22vmax; }
+.scene__record--small { width: min(24vmax, 300px); left: -9vmax; top: -8vmax; animation-duration: 18s; }
+.scene__disc { fill: #05080d; opacity: 0.85; }
+.scene__groove { fill: none; stroke: #52607e; stroke-width: 0.5; opacity: 0.55; }
+.scene__shine { fill: none; stroke: #c9d4ee; stroke-width: 3; stroke-linecap: round; opacity: 0.16; }
+.scene__label { fill: var(--accent); opacity: 0.55; }
+.scene__mark { fill: none; stroke: #1b1304; stroke-width: 3; stroke-linecap: round; opacity: 0.6; }
+.scene__hole { fill: var(--bg); }
+
+@keyframes scene-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- headphones: sound rings and a level meter ---------- */
+.scene__rings {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.scene__rings--left { left: 6%; top: 42%; }
+.scene__rings--right { right: 6%; top: 42%; }
+.scene__ring {
+  position: absolute;
+  left: -210px;
+  top: -210px;
+  width: 420px;
+  height: 420px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: scene-ring 7.5s ease-out infinite;
+}
+.scene__ring:nth-child(2) { animation-delay: -2.5s; }
+.scene__ring:nth-child(3) { animation-delay: -5s; }
+
+@keyframes scene-ring {
+  from { transform: scale(0.15); opacity: 0.55; }
+  to { transform: scale(1.15); opacity: 0; }
+}
+
+.scene__bars {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 140px;
+  padding: 0 1%;
+}
+.scene__bar {
+  width: 2.6%;
+  height: 100%;
+  border-radius: 999px 999px 0 0;
+  background: var(--accent);
+  opacity: 0.22;
+  transform-origin: bottom;
+  animation: scene-level 1.9s ease-in-out infinite alternate;
+}
+.scene__bar:nth-child(3n) { animation-duration: 2.7s; animation-delay: -1.1s; }
+.scene__bar:nth-child(3n + 1) { animation-duration: 2.3s; animation-delay: -0.4s; }
+.scene__bar:nth-child(5n) { animation-duration: 1.5s; animation-delay: -0.9s; }
+
+@keyframes scene-level {
+  from { transform: scaleY(0.12); }
+  to { transform: scaleY(0.85); }
+}
+
+/* ---------- notebook: staves drawn in ink ---------- */
+.scene__staff {
+  width: 100%;
+  height: 150px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.2;
+  opacity: 0.16;
+}
+.scene__staff path { vector-effect: non-scaling-stroke; }
+.scene__staff--top { left: 0; top: 12%; }
+.scene__staff--bottom { left: 0; bottom: 4%; transform: scaleX(-1); }
+.scene[data-scene="notebook"] .scene__note { fill: var(--text); opacity: 0.24; }
+.scene[data-scene="notebook"] .scene__note:nth-of-type(3n) { fill: var(--accent); opacity: 0.4; }
+
+/* the small print lies on the picture: give it its own ground */
+.app .note {
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--veil);
+}
+
+/* on a phone the page covers the middle: fewer, smaller things */
+@media (max-width: 640px) {
+  .scene__record--big { opacity: 0.4; }
+  .scene__note { width: 26px; }
+  .scene__note:nth-of-type(n + 4) { display: none; }
+  .scene__bars { height: 70px; }
+}
+
+.scene[data-paused="true"] .scene__move {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene__move {
+    animation: none;
+  }
+  .scene__ring {
+    opacity: 0.25;
+  }
+  .scene__ring:nth-child(1) { transform: scale(0.35); }
+  .scene__ring:nth-child(2) { transform: scale(0.65); }
+  .scene__ring:nth-child(3) { transform: scale(0.95); }
+}
