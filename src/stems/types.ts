@@ -17,3 +17,16 @@ export const stemNames = (count: StemCount): StemName[] => (count === 2 ? ["voca
 
 export const STEMS_ERRORS = ["too_long", "no_space", "no_storage", "needs_gpu", "model_unavailable", "model_corrupt", "ai_assets_missing", "stems_failed", "cancelled"] as const;
 export type StemsError = (typeof STEMS_ERRORS)[number];
+
+export type Mode = "gpu" | "cpu";
+
+/** stems.worker -> infer.worker. */
+export type InferRequest = { type: "start"; mode: Mode } | { type: "infer"; id: number; mix: Float32Array };
+/** infer.worker -> stems.worker. Only fixed codes leave the worker. */
+export type InferReply =
+  | { type: "model"; loaded: number; total: number; cached: boolean }
+  | { type: "waiting" }
+  | { type: "starting" }
+  | { type: "ready" }
+  | { type: "stems"; id: number; data: Float32Array }
+  | { type: "failed"; code: StemsError | "no_gpu" };
