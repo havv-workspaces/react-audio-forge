@@ -180,16 +180,7 @@
 }
 
 .hp .file {
-  flex-wrap: wrap;
   border: 2px solid #dde1e8;
-}
-
-.hp .file__actions {
-  margin-left: auto;
-}
-
-.hp .file__text {
-  flex: 1 1 150px;
 }
 
 .hp .file__name {
@@ -293,8 +284,4 @@
     margin-top: 16px;
   }
 
-  /* on a phone the button follows the list */
-  .hp__below .bench__go {
-    order: 1;
-  }
 }

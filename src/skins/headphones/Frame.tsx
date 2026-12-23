@@ -1,9 +1,18 @@
 import { Button } from "@workspaces/shared";
 import { Mun } from "@workspaces/shared/mun";
+import { Fragment } from "react";
 import { Advanced } from "../Advanced";
 import type { FrameProps } from "../types";
+import { useMediaQuery } from "../useMediaQuery";
 
 export function Frame({ t, tab, tabs, drop, format, advanced, advancedSummary, advancedInvalid, actions, files, stems }: FrameProps) {
+  // Convert sits on the list's heading line on a wide screen and under the list on a phone: the DOM order follows,
+  // so that Tab does. Keyed, so that crossing the breakpoint moves the blocks without remounting them.
+  const wide = useMediaQuery("(min-width: 900px)");
+  const below = [
+    <Fragment key="actions">{actions}</Fragment>,
+    <Fragment key="files">{files}</Fragment>,
+  ];
   return (
     <div className="hp">
       {/* Mun sits on the card's edge */}
@@ -24,9 +33,7 @@ export function Frame({ t, tab, tabs, drop, format, advanced, advancedSummary, a
         <div hidden={tab !== "stems"}>{stems}</div>
       </section>
       <div className="hp__below" hidden={tab !== "convert"}>
-        {/* before the list, so that the Tab order follows the wide layout, where it sits on the heading line */}
-        {actions}
-        {files}
+        {wide ? below : below.reverse()}
       </div>
     </div>
   );

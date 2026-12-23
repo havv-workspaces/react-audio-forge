@@ -115,10 +115,17 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 8px 8px 16px;
+  /* a row's buttons go to a line of their own before they squeeze the name */
+  flex-wrap: wrap;
+}
+
+.file__actions {
+  margin-left: auto;
 }
 
 .file__text {
   display: flex;
+  flex: 1 1 150px;
   flex-direction: column;
   min-width: 0;
 }

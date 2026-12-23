@@ -181,6 +181,7 @@ test("a bad trim time opens the folded options and keeps them open", async ({ pa
 });
 
 test("on a wide headphones screen Convert is reached before the rows it sits above", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await openIn(page, "headphones");
   await page.getByTestId("file-input").setInputFiles([{ name: "tone.wav", mimeType: "audio/wav", buffer: wav() }]);
   const convert = page.getByRole("button", { name: /^Convert \d/ });
@@ -195,4 +196,14 @@ test("on headphones the Convert button can be clicked where it sits", async ({ p
   await page.getByTestId("file-input").setInputFiles([{ name: "tone.wav", mimeType: "audio/wav", buffer: wav() }]);
   await page.getByRole("button", { name: /^Convert \d/ }).click();
   await expect(page.getByRole("listitem")).toContainText("Done");
+});
+
+test("on a phone in the headphones skin Convert is reached after the rows it sits below", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openIn(page, "headphones");
+  await page.getByTestId("file-input").setInputFiles(file("tone.wav"));
+  await expect(convertButton(page)).toBeVisible();
+  await page.getByRole("button", { name: "Remove tone.wav" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(convertButton(page)).toBeFocused();
 });

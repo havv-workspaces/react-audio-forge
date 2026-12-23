@@ -252,7 +252,7 @@
 }
 
 .vy .file__text {
-  flex: 1 1 180px;
+  flex-grow: 1;
 }
 
 .vy .file__name {
@@ -320,10 +320,6 @@
 
   .vy .format__note {
     display: none;
-  }
-
-  .vy .file {
-    flex-wrap: wrap;
   }
 
   .vy .file::before {
