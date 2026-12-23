@@ -1,3 +1,4 @@
+import { Card } from "@workspaces/shared";
 import { FileAudio } from "lucide-react";
 import type { FrameProps } from "../types";
 
@@ -14,10 +15,10 @@ export function Frame({ t, tab, tabs, drop, format, advanced, actions, files, st
             <span className="drop__hint">{t("drop.hint")}</span>
           </button>
           <p className="note">{t("rights")}</p>
-          <div className="options">
+          <Card className="options">
             {format}
             {advanced}
-          </div>
+          </Card>
           {actions}
         </div>
         <div className="bench__results">{files ?? <p className="note">{t("results.empty")}</p>}</div>

@@ -17,6 +17,8 @@ test("shell: header, tool switcher, tabs, notice; same origin only", async ({ pa
 
   await page.getByRole("button", { name: "Split stems" }).click();
   await expect(page.getByText("Coming soon")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Drop audio/ })).toBeHidden();
+  await expect(page.getByRole("radiogroup", { name: "Format" })).toBeHidden();
 
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);

@@ -214,11 +214,19 @@
   display: none;
 }
 
-.advanced,
-.options {
+/* a class that sets display would otherwise beat the attribute */
+[hidden] {
+  display: none !important;
+}
+
+.options,
+.advanced {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.options {
   padding: 16px;
 }
 
