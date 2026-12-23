@@ -38,7 +38,7 @@ Ports: 4190 (preview), 8798 (wrangler), 5190 (dev). Never 5173.
 
 1. Create the environment `release` in this repo (deployment branches: `main` only).
 2. Merge `dev` into `main` (a `workflow_dispatch` workflow runs only when it is on the default branch), then run **Actions > model** on `main`. It downloads the pinned export, checks it, patches it (`models/htdemucs/patch_f64.py`), checks the result against `models.lock` and publishes it with a build attestation. It refuses an existing tag.
-3. Compare the SHA-256 on the Release page with `models.lock`, delete the local `.cache/models`, run `pnpm models:fetch`: it downloads from the Release and verifies the hash.
+3. Compare the SHA-256 on the Release page with `models.lock`, delete the local `.cache/models` and `dist/models` (a model already in `dist` is not fetched again), run `pnpm models:fetch`: it downloads from the Release and verifies the hash.
 
 `pnpm build` cuts the model into parts of at most 24 MiB under `dist/models/htdemucs/`. `SKIP_MODELS=1` leaves it out (CI). The patched file was reproduced byte for byte on Windows (Python 3.11); a Linux run has not been checked, and if its hash differs, run the `build` job on `windows-latest` rather than changing the pin.
 

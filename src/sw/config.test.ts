@@ -1,7 +1,8 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { routeFor } from "@workspaces/shared/sw";
 import { buildPrecacheList } from "@workspaces/shared/vite";
-import { AUDIO_PRECACHE, AUDIO_RULES, unredirected } from "./config";
+import { AUDIO_PRECACHE, AUDIO_RULES, SW_HASH_FILES, unredirected } from "./config";
 
 /** What fetch() gives back after following a redirect. */
 function followed(body: string, init: ResponseInit): Response {
@@ -27,6 +28,11 @@ describe("the runtime and the model", () => {
   it("are not stored at install: only a split needs them", () => {
     const list = buildPrecacheList(["index.html", "ort/a.wasm", "models/htdemucs/manifest.json", "assets/app.js"], AUDIO_PRECACHE);
     expect(list).toEqual(["/", "/assets/app.js", "/index.html"]);
+  });
+
+  it("give the offline cache a new name when the runtime is upgraded: its files keep their names", () => {
+    expect(SW_HASH_FILES).toContain("node_modules/onnxruntime-web/package.json");
+    for (const file of SW_HASH_FILES) expect(existsSync(file), file).toBe(true);
   });
 
   it("are cached on first use (the runtime) or left to the shared model cache (the model)", () => {

@@ -50,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm test
-      # CI never downloads the model (about 153 MiB, models.lock): the specs that split serve a small fake one.
+      # CI never downloads the model (about 153 MiB, models.lock): a spec that splits must serve a small fake one.
       - run: pnpm build
         env:
           SKIP_MODELS: "1"
