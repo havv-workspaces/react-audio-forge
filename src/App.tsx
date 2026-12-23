@@ -15,6 +15,7 @@ import { Frame as HeadphonesFrame } from "./skins/headphones/Frame";
 import { Frame as NotebookFrame } from "./skins/notebook/Frame";
 import { Frame as VinylFrame } from "./skins/vinyl/Frame";
 import { migrateSkin, SKIN_COLOURS, SKINS, systemSkin, type Skin } from "./skins/skins";
+import { Scene } from "./scene/Scene";
 import { MAX_FILE_BYTES, rowsReducer, type Row } from "./state";
 import { describeInfo } from "./format";
 import { StemOptions } from "./stems/StemOptions";
@@ -101,9 +102,12 @@ export default function App() {
   const { form, parsed, waiting, count } = convert;
   const readyToConvert = parsed.ok && waiting.length > 0;
   const Frame = FRAMES[skin];
+  // nothing moves behind the page while the machine is working for it
+  const busy = song.step === "splitting" || rows.some((r) => r.job?.state === "converting");
 
   return (
     <div className="app">
+      <Scene skin={skin} paused={busy} />
       <Header t={t} lang={lang} skin={skin} onLang={onLang} onSkin={setTheme} />
       <input
         ref={input}
@@ -150,7 +154,7 @@ export default function App() {
           drop={{
             open: () => (tab === "convert" ? input : songInput).current?.click(),
             dragging: convertDrop.dragging || songDrop.dragging,
-            busy: song.step === "splitting" || rows.some((r) => r.job?.state === "converting"),
+            busy,
           }}
           format={<FormatPicker t={t} title={t(`${skin}.format`)} value={form.format} opus={convert.opus} onChange={(format) => convert.setForm({ format })} />}
           advanced={<Options t={t} form={form} invalid={parsed.ok ? [] : parsed.invalid} onChange={convert.setForm} />}

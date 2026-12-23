@@ -215,3 +215,38 @@ test("on a narrow screen vinyl says that the record picks files, and how large t
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.getByText("Tap the record to choose files")).toBeHidden();
 });
+
+const scene = (page: Page) => page.locator(".scene");
+/** The animation names of everything that moves in the scene. */
+const moving = (page: Page) => page.locator(".scene__move").evaluateAll((els) => els.map((e) => `${getComputedStyle(e).animationName}/${getComputedStyle(e).animationPlayState}`));
+
+for (const skin of SKINS) {
+  test(`${skin} has its own scene behind the page`, async ({ page }) => {
+    await openIn(page, skin);
+    await expect(scene(page)).toHaveAttribute("data-scene", skin);
+    await expect(scene(page)).toHaveAttribute("aria-hidden", "true");
+    await expect(scene(page)).toHaveCSS("pointer-events", "none");
+    await expect(scene(page)).toHaveCSS("z-index", "-1");
+    expect((await moving(page)).length).toBeGreaterThan(0);
+    for (const state of await moving(page)) expect(state).toMatch(/^scene-[a-z]+\/running$/);
+  });
+}
+
+test("the scene stands still when less motion is asked for", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openIn(page, "vinyl");
+  await expect(scene(page)).toBeAttached();
+  for (const state of await moving(page)) expect(state).toMatch(/^none\//);
+});
+
+test("the scene pauses while a conversion is under way", async ({ page }) => {
+  await heldWorker(page);
+  await openIn(page, "vinyl");
+  await page.getByTestId("file-input").setInputFiles(file("a.wav"));
+  await expect(scene(page)).toHaveAttribute("data-paused", "false");
+  await convertButton(page).click();
+  await expect(scene(page)).toHaveAttribute("data-paused", "true");
+  for (const state of await moving(page)) expect(state).toMatch(/\/paused$/);
+  await page.evaluate(() => (window as unknown as { release(): void }).release());
+  await expect(scene(page)).toHaveAttribute("data-paused", "false");
+});
