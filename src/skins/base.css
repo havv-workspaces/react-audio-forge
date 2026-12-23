@@ -311,3 +311,11 @@
 .field select:disabled {
   opacity: 0.6;
 }
+
+footer.note {
+  margin-top: 28px;
+}
+
+.note a {
+  color: inherit;
+}

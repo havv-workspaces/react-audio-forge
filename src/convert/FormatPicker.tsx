@@ -4,6 +4,8 @@ import type { Form } from "../options";
 
 interface Props {
   t: Translate;
+  /** The group's label, in the skin's words. */
+  title: string;
   value: Form["format"];
   /** Whether the browser can write Opus; null until it has said. */
   opus: boolean | null;
@@ -15,7 +17,7 @@ const LABELS = { flac: "FLAC", wav: "WAV", mp3: "MP3", opus: "Opus" } as const;
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /** The output format: one tab stop, arrow keys move and select. Each skin draws it its own way. */
-export function FormatPicker({ t, value, opus, onChange }: Props) {
+export function FormatPicker({ t, title, value, opus, onChange }: Props) {
   const id = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const formats: Form["format"][] = ["flac", "wav", "mp3", ...(opus ? (["opus"] as const) : [])];
@@ -33,7 +35,7 @@ export function FormatPicker({ t, value, opus, onChange }: Props) {
   return (
     <div className="format">
       <span className="format__title" id={`${id}-title`}>
-        {t("options.format")}
+        {title}
       </span>
       <div className="format__list" role="radiogroup" aria-labelledby={`${id}-title`} onKeyDown={onKeyDown}>
         {formats.map((format, i) => (

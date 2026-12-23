@@ -1,29 +1,41 @@
 import { Card } from "@workspaces/shared";
-import { FileAudio } from "lucide-react";
+import { EmptyState } from "@workspaces/shared/empty-state";
+import { Mun } from "@workspaces/shared/mun";
 import type { FrameProps } from "../types";
+
+/** The containers the app can read, as people name them. */
+const READS = ["MP3", "WAV", "FLAC", "OGG", "Opus", "M4A", "AAC", "MP4", "WebM"] as const;
 
 export function Frame({ t, tab, tabs, drop, format, advanced, actions, files, stems }: FrameProps) {
   return (
-    <>
-      <h1 className="hero__title">{t("app.tagline")}</h1>
+    <div className="nb">
+      <h1 className="hero__title">{t("notebook.title")}</h1>
       <div className="tabs">{tabs}</div>
       <div className="bench" hidden={tab !== "convert"}>
         <div className="bench__side">
           <button type="button" className="drop" data-dragging={drop.dragging} onClick={drop.open}>
-            <FileAudio size={28} aria-hidden="true" />
-            <span className="drop__title">{drop.dragging ? t("drop.active") : t("drop.title")}</span>
-            <span className="drop__hint">{t("drop.hint")}</span>
+            <span className="drop__title">{drop.dragging ? t("drop.active") : t("notebook.drop")}</span>
+            <span className="drop__hint">{t("notebook.hint")}</span>
           </button>
-          <p className="note">{t("rights")}</p>
           <Card className="options">
             {format}
             {advanced}
           </Card>
           {actions}
         </div>
-        <div className="bench__results">{files ?? <p className="note">{t("results.empty")}</p>}</div>
+        <div className="bench__results">
+          {files ?? (
+            <EmptyState
+              art={<Mun variant="pencil" />}
+              title={t("notebook.emptyTitle")}
+              steps={[t("notebook.step1"), t("notebook.step2"), t("notebook.step3")]}
+              formatsLabel={t("notebook.formats")}
+              formats={READS}
+            />
+          )}
+        </div>
       </div>
       <div hidden={tab !== "stems"}>{stems}</div>
-    </>
+    </div>
   );
 }

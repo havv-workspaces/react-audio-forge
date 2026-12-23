@@ -17,8 +17,8 @@ test("shell: header, tool switcher, tabs, notice; same origin only", async ({ pa
 
   await page.getByRole("button", { name: "Split stems" }).click();
   await expect(page.getByText("Coming soon")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Drop audio/ })).toBeHidden();
-  await expect(page.getByRole("radiogroup", { name: "Format" })).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Drop files/ })).toBeHidden();
+  await expect(page.getByRole("radiogroup", { name: "Convert all to" })).toBeHidden();
 
   expect(errors).toEqual([]);
   expect(foreign).toEqual([]);
@@ -59,7 +59,8 @@ test("chosen files are listed and can be removed; no sideways scroll", async ({ 
   await expect(page.getByRole("listitem")).toContainText("a very long recording name");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: /^Remove / }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Files", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Converted files will appear here" })).toBeVisible();
 });
 
 test("opens again while offline", async ({ page, context }) => {

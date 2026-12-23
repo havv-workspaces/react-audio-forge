@@ -109,7 +109,7 @@ test("the whole flow works from the keyboard", async ({ page }) => {
     for (let i = 0; i < 40 && !(await target.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
     await expect(target).toBeFocused();
   };
-  await tabTo(/Drop audio/);
+  await tabTo(/Drop files/);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
   await chooser.setFiles([add("tone.wav", wav())]);
   await tabTo(/^Convert \d/);

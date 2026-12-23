@@ -1,8 +1,10 @@
 import "@workspaces/shared/styles.css";
 import "@workspaces/shared/app-header.css";
+import "@workspaces/shared/empty-state.css";
 import "@workspaces/shared/mun.css";
 import "@fontsource-variable/figtree";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/source-serif-4";
 import { ToastProvider } from "@workspaces/shared";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

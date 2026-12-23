@@ -119,7 +119,7 @@ export default function App() {
             />
           }
           drop={{ open: () => input.current?.click(), dragging, busy: rows.some((r) => r.job?.state === "converting") }}
-          format={<FormatPicker t={t} value={form.format} opus={convert.opus} onChange={(format) => convert.setForm({ format })} />}
+          format={<FormatPicker t={t} title={t(`${skin}.format`)} value={form.format} opus={convert.opus} onChange={(format) => convert.setForm({ format })} />}
           advanced={<Options t={t} form={form} invalid={parsed.ok ? [] : parsed.invalid} onChange={convert.setForm} />}
           advancedSummary={advancedSummary(t, form)}
           advancedInvalid={!parsed.ok}
@@ -140,7 +140,7 @@ export default function App() {
         />
       </main>
       <footer className="note">
-        {t("privacy")} · <a href="/licenses/lame.txt" target="_blank" rel="noopener">{t("licences")}</a>
+        {t("rights")} · {t("privacy")} · <a href="/licenses/lame.txt" target="_blank" rel="noopener">{t("licences")}</a>
       </footer>
     </div>
   );

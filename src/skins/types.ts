@@ -3,8 +3,8 @@ import type { Translate } from "../i18n";
 
 /**
  * What a frame is given. A frame only places these and draws what is its own; it holds no state of the app's, since a
- * change of skin replaces it. Every frame keeps both tabs' panels mounted (the other one `hidden`) and shows the
- * rights note.
+ * change of skin replaces it. Every frame keeps both tabs' panels mounted (the other one `hidden`). The rights
+ * and privacy notes are in the footer, outside the frames.
  */
 export interface FrameProps {
   t: Translate;
