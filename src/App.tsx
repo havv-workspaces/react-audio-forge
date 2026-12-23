@@ -12,6 +12,7 @@ import { advancedSummary, useConvert } from "./convert/useConvert";
 import { detectLang, makeT, saveLang, type Lang } from "./i18n";
 import { recordConversion, Telemetry } from "./lib/telemetry";
 import { Frame as NotebookFrame } from "./skins/notebook/Frame";
+import { Frame as VinylFrame } from "./skins/vinyl/Frame";
 import { migrateSkin, SKIN_COLOURS, SKINS, systemSkin, type Skin } from "./skins/skins";
 import { MAX_FILE_BYTES, rowsReducer, type Row } from "./state";
 
@@ -84,7 +85,7 @@ export default function App() {
   const { dragging } = useFileDrop(onFiles);
   const { form, parsed, waiting, count } = convert;
   const readyToConvert = parsed.ok && waiting.length > 0;
-  const Frame = NotebookFrame;
+  const Frame = skin === "vinyl" ? VinylFrame : NotebookFrame;
 
   return (
     <div className="app">

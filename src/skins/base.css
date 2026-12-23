@@ -319,3 +319,42 @@ footer.note {
 .note a {
   color: inherit;
 }
+
+/* options folded away (vinyl, headphones) */
+.more {
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.more__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 6px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.more__summary::-webkit-details-marker {
+  display: none;
+}
+
+.more__summary > span:first-child::after {
+  content: " \25B8";
+}
+
+.more[open] .more__summary > span:first-child::after {
+  content: " \25BE";
+}
+
+.more__values {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.more .advanced {
+  padding: 4px 16px 16px;
+}

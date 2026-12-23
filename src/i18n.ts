@@ -7,6 +7,10 @@ const LANGS = ["en", "vi"] as const;
 const en = {
   "app.name": "audio-forge",
   "vinyl.format": "Format",
+  "vinyl.title": "Drop your music on Mun's record",
+  "vinyl.hint": "Audio or video, up to 1 GB each. Files never leave your device.",
+  "vinyl.choose": "Choose audio files",
+  "options.more": "More options",
   "headphones.format": "Convert to",
   "notebook.format": "Convert all to",
   "notebook.drop": "Drop files here, or click to choose",
@@ -95,6 +99,10 @@ export type Key = keyof typeof en;
 const vi: Record<Key, string> = {
   "app.name": "audio-forge",
   "vinyl.format": "Định dạng",
+  "vinyl.title": "Thả nhạc lên đĩa cho Mun",
+  "vinyl.hint": "Âm thanh hoặc video, tối đa 1 GB mỗi tệp. Tệp không rời máy bạn.",
+  "vinyl.choose": "Chọn tệp âm thanh",
+  "options.more": "Tuỳ chọn thêm",
   "headphones.format": "Đổi sang",
   "notebook.format": "Đổi tất cả sang",
   "notebook.drop": "Thả tệp vào đây hoặc bấm để chọn",

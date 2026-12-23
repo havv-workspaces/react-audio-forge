@@ -19,7 +19,8 @@ export function JobRow({ t, row, onRemove, onCancel }: Props) {
   const code = row.status === "error" ? row.code! : job?.state === "error" ? job.code : null;
   return (
     <li>
-      <Card className="file">
+      {/* data-state: a frame may draw the row's state */}
+      <Card className="file" data-state={code ? "error" : (job?.state ?? row.status)}>
         <div className="file__text">
           <span className="file__name">{name}</span>
           {row.info && <span className="file__detail">{describeInfo(t, row.info)}</span>}

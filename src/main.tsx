@@ -10,6 +10,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./skins/base.css";
+import "./skins/vinyl/fonts.css";
 import "./skins/vinyl/skin.css";
 import "./skins/headphones/skin.css";
 import "./skins/notebook/skin.css";
