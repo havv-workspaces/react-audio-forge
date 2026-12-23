@@ -6,10 +6,10 @@
       "id": "htdemucs",
       "feature": "stems",
       "url": "https://github.com/havv-workspaces/react-audio-forge/releases/download/model-htdemucs-1/htdemucs_fp16w_f32.onnx",
-      "sha256": "f29ce0e6128765ae7dfe7d3a8ff215e966815ed5b45611a720d9c7d0682d4f10",
-      "bytes": 160042068,
+      "sha256": "7c59549365c38e9621912ca7787a93b6ebd0a8e4d4a2ec109c23c11523c505fb",
+      "bytes": 161726509,
       "license": { "spdx": "MIT", "source": "https://github.com/facebookresearch/demucs", "file": "licenses/htdemucs.LICENSE" },
-      "note": "ONNX export StemSplitio/htdemucs-onnx at revision d54ed9eb60e258ea82131c6ee14578628816456a (htdemucs_fp16weights.onnx), modified: float64 values rewritten to float32 (models/htdemucs/patch_f64.py). Input mix [1,2,343980] -> output stems [1,4,2,343980] (drums, bass, other, vocals).",
+      "note": "ONNX export StemSplitio/htdemucs-onnx at revision d54ed9eb60e258ea82131c6ee14578628816456a (htdemucs_fp16weights.onnx), modified: float64 values rewritten to float32 (models/htdemucs/patch_f64.py), then the values that follow from tensor shapes computed in advance (models/htdemucs/fold_shapes.py). Input mix [1,2,343980] -> output stems [1,4,2,343980] (drums, bass, other, vocals).",
       "input": { "name": "mix", "shape": [1, 2, 343980] },
       "output": { "name": "stems", "shape": [1, 4, 2, 343980], "stems": ["drums", "bass", "other", "vocals"] }
     }

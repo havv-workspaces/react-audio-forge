@@ -108,7 +108,7 @@ test("asks for no model or runtime before the split starts", async ({ page, cont
   await serveModel(context);
   await openStems(page);
   await choose(page);
-  await expect(page.getByText("The first split downloads the model (152.6 MB)")).toBeVisible();
+  await expect(page.getByText("The first split downloads the model (154.2 MB)")).toBeVisible();
   expect(hits).toEqual([]);
 });
 

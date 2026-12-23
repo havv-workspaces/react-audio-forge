@@ -2,7 +2,8 @@ name: model
 
 # Manual only, owner-run: publishes the patched HTDemucs model that models.lock pins, as the Release
 # `model-htdemucs-1`. It downloads the pinned export, checks it, rewrites float64 to float32
-# (models/htdemucs/patch_f64.py) and checks the result against models.lock. Only the `publish` job has a write
+# (models/htdemucs/patch_f64.py), computes what follows from tensor shapes (models/htdemucs/fold_shapes.py) and
+# checks the result against models.lock. Only the `publish` job has a write
 # token; it runs no repository code, it only attaches the files the checked job built. An existing tag is never
 # replaced: a different model gets a new tag and a new pin.
 #
@@ -49,7 +50,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          python -I models/htdemucs/patch_f64.py source.onnx "out/${FILE}"
+          python -m unittest discover -s models/htdemucs -p 'test_*.py'
+          python -I models/htdemucs/patch_f64.py source.onnx patched.onnx
+          python -I models/htdemucs/fold_shapes.py patched.onnx "out/${FILE}"
           pinned="$(node -p "JSON.parse(require('fs').readFileSync('models.lock','utf8')).models[0].sha256")"
           echo "${pinned}  out/${FILE}" | sha256sum --check
           cp licenses/htdemucs.LICENSE out/
@@ -99,4 +102,4 @@ jobs:
           esac
           gh release create "$TAG" "$FILE" htdemucs.LICENSE SHA256SUMS \
             --target "$GITHUB_SHA" --title "HTDemucs model (ONNX, float32)" --latest=false \
-            --notes "HTDemucs (Demucs, MIT, Meta Platforms) as exported by StemSplitio/htdemucs-onnx, modified: float64 rewritten to float32. See htdemucs.LICENSE."
+            --notes "HTDemucs (Demucs, MIT, Meta Platforms) as exported by StemSplitio/htdemucs-onnx, modified: float64 rewritten to float32, shape-only values computed in advance. See htdemucs.LICENSE."

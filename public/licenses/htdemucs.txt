@@ -26,4 +26,4 @@ StemSplitio/htdemucs-onnx (https://huggingface.co/StemSplitio/htdemucs-onnx, rev
 d54ed9eb60e258ea82131c6ee14578628816456a, file htdemucs_fp16weights.onnx, stated as MIT in its README;
 that repository has no LICENSE file).
 
-Modified: every float64 value in the graph was rewritten as float32 (models/htdemucs/patch_f64.py).
+Modified: every float64 value in the graph was rewritten as float32 (models/htdemucs/patch_f64.py), and the values that follow from tensor shapes were computed in advance (models/htdemucs/fold_shapes.py).

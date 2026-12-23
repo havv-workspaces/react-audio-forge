@@ -16,3 +16,4 @@ CLAUDE.md
 .gitnexus/
 .superpowers/
 pnpm-workspace.yaml
+__pycache__/

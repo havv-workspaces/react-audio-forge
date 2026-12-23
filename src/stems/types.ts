@@ -1,7 +1,7 @@
 // Constants and types shared by the stem separation modules.
 
 /** The model pinned in models.lock; `bytes` is what the first split downloads. */
-export const MODEL = { id: "htdemucs", bytes: 160_042_068 } as const;
+export const MODEL = { id: "htdemucs", bytes: 161_726_509 } as const;
 
 /** The model works on 44.1 kHz stereo, 7.8 s at a time, and demucs advances three quarters of a segment. */
 export const RATE = 44_100;

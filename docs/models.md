@@ -10,7 +10,8 @@ Every model is pinned in `models.lock` (URL, size, SHA-256, licence) and served 
 | Licence | MIT, Meta Platforms (`licenses/htdemucs.LICENSE`) |
 | ONNX export | [StemSplitio/htdemucs-onnx](https://huggingface.co/StemSplitio/htdemucs-onnx), revision `d54ed9eb60e258ea82131c6ee14578628816456a`, `htdemucs_fp16weights.onnx` (165,612,636 bytes, SHA-256 `d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a`). Its README states MIT; the repository has no LICENSE file. The terms of the training data have not been reviewed |
 | Change | every float64 value rewritten as float32 (`models/htdemucs/patch_f64.py`, 342 values): as published, the file does not create a WebGPU session |
-| Served file | 160,042,068 bytes, SHA-256 `f29ce0e6128765ae7dfe7d3a8ff215e966815ed5b45611a720d9c7d0682d4f10` |
+| Second change | every value that follows from tensor shapes alone computed in advance (`models/htdemucs/fold_shapes.py`; 24,917 nodes to 1,542, outputs identical on the CPU) |
+| Served file | 161,726,509 bytes, SHA-256 `7c59549365c38e9621912ca7787a93b6ebd0a8e4d4a2ec109c23c11523c505fb` |
 | Contract | input `mix` [1, 2, 343980] (44.1 kHz stereo, 7.8 s, normalised) to output `stems` [1, 4, 2, 343980]; STFT and iSTFT are inside the graph |
 
 ### Measurements before adoption (2026-12-22)
@@ -36,7 +37,26 @@ CPU (wasm provider, `jspi` runtime, 30 s of song 1, same machine while another b
 
 With graph optimisation on, the CPU run fails with `std::bad_alloc`; it runs with `graphOptimizationLevel: "disabled"`, `enableCpuMemArena: false`, `enableMemPattern: false`.
 
+### Memory of the page, and why the file is folded (2026-12-23)
+
+With the file that only has the float64 change (160,042,068 bytes), the inference worker's wasm heap grew to 3,707 MiB while the session was built and stayed until the worker ended: the page's process peaked at 6,425 MiB and held about 4,200 MiB while splitting. The export unrolls the inverse STFT's overlap-add into 680 `ScatterND` steps; ONNX Runtime folds them and keeps every intermediate (3,432 MiB of tensors). Wasm memory does not shrink.
+
+Turning the folding off instead (`graphOptimizationLevel: "disabled"`) gave a 406 MiB heap but a session of 12-14 s instead of 4 s and segments about 20% slower.
+
+| WebGPU, 4 stems, 240 s | before | folded file |
+|---|---|---|
+| wasm heap of the inference worker, MiB | 3707 | 801 |
+| page's process, peak / while splitting, MiB | 6425 / about 4200 | 1550 / about 1400 |
+| session, s | 4.1 | 1.7 |
+| median segment ms | 827-835 | 820-828 |
+
+SNR against PyTorch is the same to 0.1 dB for all three songs, and video memory is unchanged (3,611-3,826 MiB).
+
+CPU with the folded file (Edge, `jspi`, 30 s of song 1): 38.2 and 38.1 s for the whole job, median segment 5,208 and 5,234 ms, the same SNR in both, page's process about 2,700 MiB. CPU memory was not measured with the earlier file; Firefox was not measured again.
+
 ### Measurements in the app (2026-12-23)
+
+These were taken with the file before the folding (160,042,068 bytes).
 
 Machine: AMD Ryzen 5 5600X, 32 GB RAM, RTX 5060 8 GB (driver 610.88), Windows 11, Microsoft Edge 159.0.4402.72, ordinary desktop programs open. The built app served by `wrangler dev --local` (COOP/COEP), the real model. Songs: the three of the spike, first 240 s. Run with `e2e/stems-real.spec.ts` (its header lists the variables):
 
@@ -83,4 +103,4 @@ The renderer stays near 4 GB while the GPU splits, however long the track (sampl
 
 - On a very quiet stem the export returns about zero where PyTorch returns a faint signal (song 2's bass, about -62 dBFS, is the 0.9 dB above). The unpatched export does the same.
 - Not measured: phones, Safari, a release build of Firefox, Linux and macOS, other graphics cards, WebGPU outside Edge.
-- GPU memory use is close to 4 GiB, and so is the memory of the page while the GPU splits.
+- GPU memory use is close to 4 GiB.
