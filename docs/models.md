@@ -36,8 +36,49 @@ CPU (wasm provider, `jspi` runtime, 30 s of song 1, same machine while another b
 
 With graph optimisation on, the CPU run fails with `std::bad_alloc`; it runs with `graphOptimizationLevel: "disabled"`, `enableCpuMemArena: false`, `enableMemPattern: false`.
 
+### Measurements in the app (2026-12-23)
+
+Machine: AMD Ryzen 5 5600X, 32 GB RAM, RTX 5060 8 GB (driver 610.88), Windows 11, Microsoft Edge 159.0.4402.72, ordinary desktop programs open. The built app served by `wrangler dev --local` (COOP/COEP), the real model. Songs: the three of the spike, first 240 s. Run with `e2e/stems-real.spec.ts` (its header lists the variables):
+
+```sh
+pnpm build && pnpm exec wrangler dev --local --port 8798
+STEMS_REAL=1 STEMS_VRAM=1 PLAYWRIGHT_BASE_URL=http://localhost:8798 STEMS_SONGS="song1.240s.wav;song2.240s.wav;song3.240s.wav" \
+  STEMS_REFERENCE=<spike references> pnpm exec playwright test stems-real --project=edge --workers=1
+```
+
+WebGPU, 4 stems, 240 s songs (42 segments). Whole job = from the press to the stems on screen, model already downloaded: decoding, session, segments, writing.
+
+| song | whole job s | median segment ms | VRAM over the level before, MiB | SNR dB (level dBFS): vocals | drums | bass | other |
+|---|---|---|---|---|---|---|---|
+| 1 | 42.6 | 827 | 3673 | 52.1 (-21.2) | 60.0 (-14.2) | 41.3 (-16.5) | 44.7 (-18.9) |
+| 2 | 42.1 | 835 | 3675 | 56.4 (-19.1) | 47.7 (-30.9) | 0.9 (-62.0) | 51.4 (-16.7) |
+| 3 | 42.2 | 829 | 3661 | 57.8 (-19.9) | 53.5 (-26.9) | 50.8 (-20.1) | 54.1 (-20.1) |
+
+SNR is against the PyTorch stems of the whole song (32-bit float, so this covers normalisation and overlap-add). Every stem above -30 dBFS passes 25 dB. That is about 5.7x real time for the whole job, 7x while segments run.
+
+Little video memory: with another process holding it so that 3,326 MiB were free, song 1 took 68.2 s (median segment 1407 ms) with the same SNR: the GPU only slowed down, no error and no move to the CPU. Less free memory than that was not tried.
+
+CPU, 4 stems, 30 s of song 1 (6 segments), SNR 41.5-59.3 dB in each run:
+
+| browser | runtime | whole job s | median segment ms | x-realtime of the segments |
+|---|---|---|---|---|
+| Edge 159 | `jspi` | 46.3, 52.5 | 5481, 5483 | 1.07 |
+| Firefox 159 (Playwright's build), JSPI off | `wasm` | 64.3 | 6205 | 0.94 |
+| Firefox 159 (Playwright's build) | `jspi` | 65.4, 66.4 | 6257, 6283 | 0.93 |
+
+Firefox with the `jspi` runtime logs `uncaught exception: undefined` from `ort-wasm-simd-threaded.jspi.mjs` three times a run; the stems are right.
+
+Long tracks, WebGPU, 4 stems (private memory of Edge's processes, sampled with `Win32_Process.PrivatePageCount`):
+
+| track | whole job s | page's renderer MiB | all processes MiB |
+|---|---|---|---|
+| 599.9 s, then the mixer playing | 93.7 | 1140 while playing | 1504 while playing |
+| 1199.9 s | 183 | 4233 at most | 8896 at most |
+
+The renderer stays near 4 GB while the GPU splits, however long the track (samples every 3 s over the 20-minute run); just after the 10-minute split it was 4021 MiB. The ZIP of the four FLAC stems of the 20-minute track: 92 s, 300 MB.
+
 ### Known limits
 
 - On a very quiet stem the export returns about zero where PyTorch returns a faint signal (song 2's bass, about -62 dBFS, is the 0.9 dB above). The unpatched export does the same.
-- The plain `wasm` runtime (browsers without JSPI) has not been measured. Neither have phones.
-- GPU memory use is close to 4 GiB.
+- Not measured: phones, Safari, a release build of Firefox, Linux and macOS, other graphics cards, WebGPU outside Edge.
+- GPU memory use is close to 4 GiB, and so is the memory of the page while the GPU splits.
