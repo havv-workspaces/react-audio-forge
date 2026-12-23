@@ -22,20 +22,33 @@ test("shell: header, tool switcher, tabs, notice; same origin only", async ({ pa
   expect(foreign).toEqual([]);
 });
 
-test("language and theme switch and are remembered", async ({ page }) => {
+test("language and skin switch and are remembered", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "VI", exact: true }).click();
   await expect(page.getByRole("button", { name: "Chuyển đổi" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
 
   const html = page.locator("html");
-  const before = await html.getAttribute("data-theme");
-  await page.getByRole("button", { name: /giao diện/i }).click();
-  await expect(html).not.toHaveAttribute("data-theme", before!);
-  const after = await html.getAttribute("data-theme");
+  await expect(html).toHaveAttribute("data-theme", "notebook");
+  await page.getByRole("radio", { name: "Đĩa than" }).click();
+  await expect(html).toHaveAttribute("data-theme", "vinyl");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#10151f");
   await page.reload();
-  await expect(html).toHaveAttribute("data-theme", after!);
+  await expect(html).toHaveAttribute("data-theme", "vinyl");
   await expect(html).toHaveAttribute("lang", "vi");
+  await page.getByRole("radio", { name: "Sổ tay" }).click();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "notebook");
+});
+
+test.describe("on a dark system", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("the first visit opens on the record", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "vinyl");
+    await expect(page.getByRole("radio", { name: "Vinyl" })).toBeChecked();
+  });
 });
 
 test("chosen files are listed and can be removed; no sideways scroll", async ({ page }) => {

@@ -1,0 +1,34 @@
+/* Notebook: paper, ink and orange, the same colours as image-forge's notebook. */
+:root[data-theme="notebook"] {
+  color-scheme: light;
+  --bg: #f3f2ee;
+  --bg-soft: #e9e7df;
+  --card: #fbfaf6;
+  --card-hover: #f3f2ee;
+  --field: #ffffff;
+  --border: #c9c5b6;
+  --border-strong: #6b665a;
+  --text: #1d1c19;
+  --muted: #55524a;
+  --accent: #b84a1a;
+  --accent-ink: #ffffff;
+  --accent-text: #a8400f;
+  --accent-soft: rgba(184, 74, 26, 0.1);
+  --ok: #1f6b3d;
+  --warn: #8a4b08;
+  --danger: #a61b1b;
+  --danger-soft: rgba(166, 27, 27, 0.07);
+  --shadow: 0 10px 30px -12px rgba(29, 28, 25, 0.22);
+  --focus: #1f4e9c;
+  --ember: #a35a00;
+  --glow: transparent;
+  --veil: rgba(243, 242, 238, 0.88);
+
+  --radius-card: 6px;
+  --radius-control: 6px;
+  --radius-small: 4px;
+  --radius-tiny: 4px;
+  --radius-pill: 8px;
+  --border-w: 2px;
+  --shadow-card: 6px 6px 0 #c9c4b6;
+}

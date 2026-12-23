@@ -1,0 +1,30 @@
+/* Headphones: one big card, round and soft. */
+:root[data-theme="headphones"] {
+  color-scheme: light;
+  --bg: #eceef3;
+  --bg-soft: #e2e5ec;
+  --card: #ffffff;
+  --card-hover: #f4f5f8;
+  --field: #ffffff;
+  --border: #c9ced8;
+  --border-strong: #6e7786;
+  --text: #252b36;
+  --muted: #555f6e;
+  --accent: #e3a63c;
+  --accent-ink: #252b36;
+  --accent-text: #805300;
+  --accent-soft: rgba(227, 166, 60, 0.18);
+  --ok: #047857;
+  --warn: #805300;
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.07);
+  --shadow: 0 10px 30px -12px rgba(37, 43, 54, 0.18);
+  --focus: #252b36;
+  --ember: #8a5a00;
+  --glow: transparent;
+  --veil: rgba(236, 238, 243, 0.88);
+
+  --radius-card: 18px;
+  --radius-control: 999px;
+  --shadow-card: none;
+}

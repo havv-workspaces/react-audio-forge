@@ -1,0 +1,29 @@
+/* Vinyl: a record in a dark room. */
+:root[data-theme="vinyl"] {
+  color-scheme: dark;
+  --bg: #10151f;
+  --bg-soft: #161d2b;
+  --card: #1a2233;
+  --card-hover: #212b40;
+  --field: #131a28;
+  --border: #2f3a4d;
+  --border-strong: #707e9b;
+  --text: #f3f1ed;
+  --muted: #aab4c6;
+  --accent: #e3a63c;
+  --accent-ink: #1b1304;
+  --accent-text: #f0bc62;
+  --accent-soft: rgba(227, 166, 60, 0.14);
+  --ok: #7fd1a5;
+  --warn: #f5c76b;
+  --danger: #fca5a5;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --focus: #f0bc62;
+  --ember: #e3a63c;
+  --glow: transparent;
+  --veil: rgba(16, 21, 31, 0.88);
+
+  --radius-card: 14px;
+  --radius-control: 14px;
+}

@@ -1,24 +1,28 @@
 import { Segmented, useTheme, useToast } from "@workspaces/shared";
 import { registerServiceWorker } from "@workspaces/shared/sw";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { AudioPool } from "./audio/pool";
 import type { ConvertOptions } from "./audio/types";
 import { Header } from "./components/Header";
 import { ConvertPanel } from "./convert/ConvertPanel";
 import { detectLang, makeT, saveLang, type Lang } from "./i18n";
 import { recordConversion, Telemetry } from "./lib/telemetry";
+import { migrateSkin, SKIN_COLOURS, SKINS, systemSkin, type Skin } from "./skins/skins";
 import { MAX_FILE_BYTES, rowsReducer, type Row } from "./state";
 
 type Tab = "convert" | "stems";
 
 // one pool for the page's life (module level: StrictMode's double effects must not close it)
 let pool: AudioPool | undefined;
+// theme-init.js has painted a skin already: keep it, even where it could not rewrite an old stored name
+const openingSkin = (systemDark: boolean): Skin => migrateSkin(document.documentElement.dataset.theme ?? null) ?? systemSkin(systemDark);
 // anonymous format counts; sends itself when the page is hidden or left
 const telemetry = new Telemetry();
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(detectLang);
-  const [theme, setTheme] = useTheme();
+  const [theme, setTheme] = useTheme("theme", SKINS, openingSkin);
+  const skin = theme as Skin;
   const [tab, setTab] = useState<Tab>("convert");
   const [rows, dispatch] = useReducer(rowsReducer, []);
   const toast = useToast();
@@ -30,6 +34,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = skin;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKIN_COLOURS[skin]);
+  }, [skin]);
   useEffect(() => registerServiceWorker(() => toast.show(tRef.current("pwa.updated")), import.meta.env.PROD), [toast]);
 
   const onLang = (next: Lang) => {
@@ -67,8 +75,9 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header t={t} lang={lang} theme={theme} onLang={onLang} onTheme={setTheme} />
+      <Header t={t} lang={lang} skin={skin} onLang={onLang} onSkin={setTheme} />
       <main>
+        <h1 className="hero__title">{t("app.tagline")}</h1>
         <div className="tabs">
           <Segmented
             label={t("nav.tabs")}

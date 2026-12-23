@@ -4,24 +4,54 @@
   padding: 16px;
 }
 
-.header__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .brand {
   margin: 0;
   font-weight: 700;
   font-size: 1.125rem;
 }
 
-.header__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.brand__mark {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+}
+
+/* the sleeping cat is drawn on white: give it its own disc */
+.brand__mark.mun--sleep {
+  border-radius: 50%;
+  background: #f3f1ed;
+}
+
+.brand__mark.mun--headphones {
+  width: 52px;
+}
+
+:root[data-theme="notebook"] .brand__mark.mun--sleep {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-card);
+  background: #fff;
+}
+
+/* the skins are told apart by name: on a phone the names stay and the icons go, and the switch gets its own line */
+@media (max-width: 640px) {
+  .appheader__controls {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .skinswitch .themeswitch__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .skinswitch .themeswitch__btn > svg {
+    display: none;
+  }
 }
 
 .hero__title {
