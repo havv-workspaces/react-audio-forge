@@ -12,6 +12,10 @@ test("sends the security headers, and only /api/events reaches the Worker", asyn
   expect(headers["cross-origin-embedder-policy"]).toBe("require-corp");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["strict-transport-security"]).toContain("max-age=");
+  // the runtime keeps its file names across versions, so it must be revalidated
+  const ort = await request.head("/ort/ort.wasm.min.mjs");
+  expect(ort.status()).toBe(200);
+  expect(ort.headers()["cache-control"]).toBe("no-cache");
   expect((await request.get("/api/events")).status()).toBe(405);
   expect((await request.get("/api/other")).status()).toBe(404);
   expect((await request.post("/api/events", { data: '[{"src":"wav","dst":"flac","ok":true}]' })).status()).toBe(204);

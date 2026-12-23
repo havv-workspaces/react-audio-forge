@@ -32,6 +32,16 @@ Ports: 4190 (preview), 8798 (wrangler), 5190 (dev). Never 5173.
 6. Merge `dev` into `main` through a pull request, then run **Actions > Deploy** on `main`. It runs the CI job, applies the D1 migrations with `--remote`, then `wrangler deploy`.
 7. **Check the live site:** the page loads and converts a file, `curl -sI` on `/` shows the `Content-Security-Policy` header, `GET /api/events` answers 405, and after one visit the page opens again offline.
 
+## The stem model (once, before the first deploy that has it)
+
+`models.lock` pins the model by URL, size and SHA-256. The URL is the Release `model-htdemucs-1` of this repo, so the Release must exist before a deploy can build.
+
+1. Create the environment `release` in this repo (deployment branches: `main` only).
+2. Merge `dev` into `main` (a `workflow_dispatch` workflow runs only when it is on the default branch), then run **Actions > model** on `main`. It downloads the pinned export, checks it, patches it (`models/htdemucs/patch_f64.py`), checks the result against `models.lock` and publishes it with a build attestation. It refuses an existing tag.
+3. Compare the SHA-256 on the Release page with `models.lock`, delete the local `.cache/models`, run `pnpm models:fetch`: it downloads from the Release and verifies the hash.
+
+`pnpm build` cuts the model into parts of at most 24 MiB under `dist/models/htdemucs/`. `SKIP_MODELS=1` leaves it out (CI). The patched file was reproduced byte for byte on Windows (Python 3.11); a Linux run has not been checked, and if its hash differs, run the `build` job on `windows-latest` rather than changing the pin.
+
 ## Shipping a change
 
 Work on `dev` (CI green), pull request to `main`, then run **Actions > Deploy** on `main`. A change in the Rust repo reaches the site only through a new Release, then `forge.version` and `forge.sha256` here.

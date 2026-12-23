@@ -50,7 +50,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm test
+      # CI never downloads the model (about 153 MiB, models.lock): the specs that split serve a small fake one.
       - run: pnpm build
+        env:
+          SKIP_MODELS: "1"
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm exec wrangler d1 migrations apply audio-forge --local
       # Run e2e against the real Worker + static assets so public/_headers (CSP) is enforced.

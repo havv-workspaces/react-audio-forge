@@ -3,9 +3,10 @@ import type { SwRules } from "@workspaces/shared/sw";
 import type { PrecacheRules } from "@workspaces/shared/vite";
 
 export const SW_CACHE_PREFIX = "audio-";
-export const AUDIO_RULES: SwRules = { assetPrefixes: ["/assets/"], ignorePaths: [] };
-// LAME is fetched only when an MP3 is asked for, and kept until the next version of the app
-export const AUDIO_PRECACHE: PrecacheRules = { optional: /^assets\/lame[^/]*\.wasm$/ };
+export const AUDIO_RULES: SwRules = { assetPrefixes: ["/assets/", "/ort/"], ignorePaths: [] };
+// LAME is fetched only when an MP3 is asked for, and kept until the next version of the app. ONNX Runtime and the
+// model are fetched only when a track is split (the model is then kept by the shared loader, not by the worker).
+export const AUDIO_PRECACHE: PrecacheRules = { optional: /^assets\/lame[^/]*\.wasm$/, onDemandDirs: ["ort", "models"] };
 
 /**
  * Cloudflare redirects /index.html to /, and the shell is precached under both names. A browser refuses a
