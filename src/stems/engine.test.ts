@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Engine, INFER_TIMEOUT_MS, usableOutput, type Backend } from "./engine";
+import { Engine, fetched, INFER_TIMEOUT_MS, usableOutput, type Backend } from "./engine";
 import type { Mode } from "./types";
 
 type Infer = (mix: Float32Array) => Promise<Float32Array>;
@@ -143,6 +143,24 @@ describe("Engine", () => {
     b.engine.close();
     await expect(pending).rejects.toThrow("cancelled");
     expect(b.events).toEqual(["start gpu", "close gpu"]);
+  });
+});
+
+describe("after close", () => {
+  it("starts nothing more: not the CPU after a GPU start that fails late, not a worker for a late segment", async () => {
+    const { engine, starts } = setup({ fail: { gpu: "stems_failed" } });
+    const pending = engine.infer(loud(1));
+    engine.close();
+    await expect(pending).rejects.toThrow("cancelled");
+    await expect(engine.infer(loud(1))).rejects.toThrow("cancelled");
+    expect(starts).toEqual(["gpu"]);
+  });
+});
+
+describe("fetched", () => {
+  it("calls a runtime that could not be downloaded what it is, not a failure of the device", async () => {
+    await expect(fetched(async () => 1)).resolves.toBe(1);
+    await expect(fetched(async () => Promise.reject(new TypeError("Failed to fetch dynamically imported module")))).rejects.toThrow("model_unavailable");
   });
 });
 

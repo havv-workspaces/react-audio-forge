@@ -16,6 +16,7 @@ import {
   type Runtime,
   type SessionOptions,
 } from "@workspaces/shared/ml";
+import { fetched } from "./engine";
 import { MODEL, SEGMENT, STEMS_ERRORS, type InferReply, type InferRequest, type Mode, type StemsError } from "./types";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -65,7 +66,7 @@ async function start(mode: Mode): Promise<void> {
     if (probe && isHtmlResponse(probe.headers.get("content-type"))) throw new Error("ai_assets_missing");
   }
   let bytes: ArrayBuffer | null = await loadModel(MODEL.id, browserDeps(), { keepPartial: true, onProgress: (p) => post({ type: "model", ...p }) });
-  const ort = (await import(/* @vite-ignore */ ortUrl(runtime.bundle))) as unknown as Ort;
+  const ort = (await fetched(() => import(/* @vite-ignore */ ortUrl(runtime.bundle)))) as unknown as Ort;
 
   // said only when the wait is real: the lock is usually free and granted at once
   const waiting = setTimeout(() => post({ type: "waiting" }), 300);

@@ -28,6 +28,13 @@ export function usableOutput(mix: Float32Array, stems: Float32Array): boolean {
   return Math.sqrt(squares / mix.length) <= 1e-3;
 }
 
+/** A download the job needs: failing it says nothing about the device, so it must not start the fallback. */
+export function fetched<T>(load: () => Promise<T>): Promise<T> {
+  return load().catch(() => {
+    throw new Error("model_unavailable");
+  });
+}
+
 function within(ms: number, work: Promise<Float32Array>): Promise<Float32Array> {
   let timer: ReturnType<typeof setTimeout>;
   const limit = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("stems_failed")), ms)));
@@ -47,6 +54,7 @@ export class Engine {
   }
 
   async infer(mix: Float32Array): Promise<Float32Array> {
+    if (this.closed) throw new Error("cancelled");
     const backend = this.backend ?? (await this.open(false));
     try {
       const work = backend.infer(mix);
@@ -80,6 +88,7 @@ export class Engine {
     try {
       backend = await this.deps.start(this.mode);
     } catch (e) {
+      if (this.closed) throw new Error("cancelled");
       const code = codeOf(e);
       if (NOT_THE_GPU.has(code)) throw e;
       if (this.mode === "cpu") throw new Error("stems_failed");
