@@ -56,6 +56,13 @@ jobs:
           SKIP_MODELS: "1"
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm exec wrangler d1 migrations apply audio-forge --local
+      # The runner has no sound card: without a sink Firefox's audio clock stays at zero and nothing plays.
+      - name: Silent audio device
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink
       # Run e2e against the real Worker + static assets so public/_headers (CSP) is enforced.
       - name: e2e against wrangler dev
         run: |

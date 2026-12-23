@@ -2,6 +2,12 @@
 import type { Backend } from "./engine.ts";
 import type { InferReply, InferRequest, Mode } from "./types.ts";
 
+/**
+ * The ONNX Runtime build for the CPU. Firefox logs `uncaught exception: undefined` from the jspi build on every split
+ * and is no slower without it (docs/models.md).
+ */
+export const cpuBundle = (env: { jspi: boolean }, userAgent: string) => (env.jspi && !/Firefox\//.test(userAgent) ? "jspi" : "wasm");
+
 type Progress = Extract<InferReply, { type: "model" | "waiting" | "starting" }>;
 
 /** Starts the worker in `mode`; resolves once its session is built. Every failure carries a fixed code. */

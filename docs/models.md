@@ -68,7 +68,7 @@ CPU, 4 stems, 30 s of song 1 (6 segments), SNR 41.5-59.3 dB in each run:
 | Firefox 159 (Playwright's build), JSPI off | `wasm` | 64.3 | 6205 | 0.94 |
 | Firefox 159 (Playwright's build) | `jspi` | 65.4, 66.4 | 6257, 6283 | 0.93 |
 
-Firefox with the `jspi` runtime logs `uncaught exception: undefined` from `ort-wasm-simd-threaded.jspi.mjs` three times a run; the stems are right.
+Firefox with the `jspi` runtime logs `uncaught exception: undefined` from `ort-wasm-simd-threaded.jspi.mjs` three times a run; the stems are right. The app therefore runs Firefox on the CPU with the `wasm` runtime. The GPU path in Firefox (`jspi` with WebGPU) has not been tried.
 
 Long tracks, WebGPU, 4 stems (private memory of Edge's processes, `Win32_Process.PrivatePageCount`; the mixer figures are the spec's (`STEMS_MIXER=1`), the peaks of the 20-minute run were sampled every 3 s by a separate script beside it):
 

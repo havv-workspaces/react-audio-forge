@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { startBackend } from "./backend";
+import { cpuBundle, startBackend } from "./backend";
 import type { InferReply, InferRequest } from "./types";
 
 class FakeWorker {
@@ -26,6 +26,20 @@ function start() {
   return { worker, progress, backend };
 }
 const mix = new Float32Array([1, 2]);
+
+describe("cpuBundle", () => {
+  const firefox = "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0";
+  const edge = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
+
+  it("uses the jspi build where the browser has it, but not in Firefox, which logs errors from it", () => {
+    expect(cpuBundle({ jspi: true }, edge)).toBe("jspi");
+    expect(cpuBundle({ jspi: true }, firefox)).toBe("wasm");
+  });
+
+  it("uses the plain build without jspi", () => {
+    expect(cpuBundle({ jspi: false }, edge)).toBe("wasm");
+  });
+});
 
 describe("startBackend", () => {
   it("asks for the mode, passes progress on and is ready when the worker says so", async () => {

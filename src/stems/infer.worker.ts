@@ -16,6 +16,7 @@ import {
   type Runtime,
   type SessionOptions,
 } from "@workspaces/shared/ml";
+import { cpuBundle } from "./backend";
 import { fetched } from "./engine";
 import { MODEL, SEGMENT, STEMS_ERRORS, type InferReply, type InferRequest, type Mode, type StemsError } from "./types";
 
@@ -46,8 +47,7 @@ let broken = false;
 async function runtimeFor(mode: Mode): Promise<Runtime> {
   const env = detectRuntimeEnv(scope as never);
   const { threads } = chooseRuntime(env);
-  // the jspi build is the one the CPU was measured with, and switching to it loads no second runtime
-  if (mode === "cpu") return { bundle: env.jspi ? "jspi" : "wasm", providers: ["wasm"], mode, threads };
+  if (mode === "cpu") return { bundle: cpuBundle(env, scope.navigator.userAgent), providers: ["wasm"], mode, threads };
   if (!env.webgpu || !env.jspi) throw new Error("no_gpu");
   const gpu = (scope.navigator as unknown as { gpu: { requestAdapter(o: object): Promise<GpuAdapter | null> } }).gpu;
   const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
